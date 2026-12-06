@@ -68,11 +68,33 @@
   }
   function short(id){return catalog[id].shortName||catalog[id].name;}
   function entry(id){return catalog[id];}
-  const inches=new Intl.NumberFormat('en-US',{maximumFractionDigits:3});
-  function display(value,unit=''){
-    if(unit==='in' && Number.isFinite(value))return inches.format(value)+' in';
-    if(unit==='mph' && Number.isFinite(value))return value.toFixed(1)+' '+unit;
-    return value===null||value===undefined||value===''?'Unpublished':String(value)+(unit?' '+unit:'');
+  const unitOptions={in:'Inches / ounces',cm:'Centimeters / grams',mm:'Millimeters / grams'};
+  const mmPerUnit={in:25.4,cm:10,mm:1};
+  const unitKey='paddle-lab-measurement-unit';
+  const gramsPerOunce=28.349523125;
+  let measurementUnit='in';
+  try {
+    const saved=localStorage.getItem(unitKey);
+    if(Object.hasOwn(unitOptions,saved))measurementUnit=saved;
+  } catch {}
+  const lengthFormats=Object.fromEntries(Object.entries({in:3,cm:2,mm:1}).map(
+    ([unit,maximumFractionDigits])=>[unit,new Intl.NumberFormat('en-US',{maximumFractionDigits})]
+  ));
+  function lengthValue(value,sourceUnit){
+    return lengthFormats[measurementUnit].format(value*mmPerUnit[sourceUnit]/mmPerUnit[measurementUnit]);
+  }
+  function lengthLabel(value,sourceUnit){
+    if(typeof value==='string')value=parseFloat(value);
+    return Number.isFinite(value)?lengthValue(value,sourceUnit)+' '+measurementUnit:'Unpublished';
+  }
+  function weightLabel(value){
+    if(!value)return 'Unpublished';
+    const spec=value.split(' (')[0];
+    const ounces=spec.endsWith(' oz'), imperial=measurementUnit==='in';
+    if(ounces===imperial)return spec;
+    const factor=imperial?1/gramsPerOunce:gramsPerOunce;
+    const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:imperial?2:1});
+    return spec.replace(/ (?:oz|g)$/,'').replace(/\d+(?:\.\d+)?/g,n=>format.format(Number(n)*factor))+(imperial?' oz':' g');
   }
   function folded(text){
     return String(text).normalize('NFKD').replace(/[\u0300-\u036f°®™]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -102,7 +124,7 @@
     if(captionId===id)return;
     captionId=id;
     const m=entry(id),label=$('.caption-model');
-    label.replaceChildren(document.createTextNode(m.name),make('span','',display(m.core,'mm core')));
+    label.replaceChildren(document.createTextNode(m.name),make('span','',lengthLabel(m.core,'mm')+' core'));
     poster.src=m.poster||(id==='franklin'?initialPoster:m.thumbnail)||initialPoster;
     poster.alt=m.poster?'Studio render of '+m.name:m.name+' reference view';
     canvas.setAttribute('aria-label','A perforated 3D pickleball rises from the '+m.name+' and lands on its face.');
@@ -178,7 +200,7 @@
   }
   const sortBy = $('#catalog-sort');
   const order = $('#catalog-order');
-  const fields = {name:'Paddle name', brand:'Brand', shape:'Shape', weight:'Weight', core:'Core thickness', length:'Length', width:'Width', handle:'Handle length', circumference:'Grip circumference'};
+  const fields = {name:'Paddle name', brand:'Brand', shape:'Shape', weight:'Weight', core:'Core thickness', length:'Length', width:'Width', handleToBandMm:'Butt to band', circumference:'Grip circumference'};
   for (const [key,label] of Object.entries(fields)) sortBy.add(new Option(label,key));
   const alphabetical = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
   const isTextSort = () => ['name','brand','shape'].includes(sortBy.value);
@@ -203,7 +225,12 @@
     const byName=byModel||alphabetical.compare(a.brand,b.brand);
     if(key==='name')return sign*byModel||byName;
     if(isTextSort())return sign*alphabetical.compare(a[key],b[key])||byName;
-    const x=sortableNumber(a[key]), y=sortableNumber(b[key]);
+    const sortValue=p=>{
+      const value=sortableNumber(p[key]);
+      if(value===null || key!=='weight')return value;
+      return / oz(?: |$)/.test(p.weight)?value*gramsPerOunce:value;
+    };
+    const x=sortValue(a), y=sortValue(b);
     if(x===null||y===null)return Number(x===null)-Number(y===null)||byName;
     return sign*(x-y)||byName;
   }
@@ -233,7 +260,7 @@
     const saved=getSnapshot(id)||getSnapshot(path)||{};
     activeList={id,path,card:saved.card||''};
     search.value=saved.query||'';
-    sortBy.value=Object.hasOwn(fields,saved.sort)?saved.sort:'name';
+    sortBy.value=saved.sort==='handle'?'handleToBandMm':Object.hasOwn(fields,saved.sort)?saved.sort:'name';
     order.value=saved.order==='desc'?'desc':'asc';
     orderLabels();searchCatalog();
     return saved;
@@ -257,13 +284,13 @@
       const photo=make('span','card-photo');
       const img=make('img');img.src=m.thumbnail||m.poster;img.alt='';img.loading='lazy';photo.append(img);
       const name=paddleCardName(m);
-      const tags=make('span','card-tags');tags.append(make('span','',m.shape),make('span','',display(m.core,'mm core')));
+      const tags=make('span','card-tags');tags.append(make('span','',m.shape),make('span','',lengthLabel(m.core,'mm')+' core'));
       const metrics=make('span','card-metrics');
-      const cardMetrics=[[m.weight,'Weight']];
+      const cardMetrics=[[weightLabel(m.weight),'Weight']];
       for(const [value,label] of cardMetrics){
         const cell=make('span');cell.append(make('b','',value??'—'),make('small','',label));metrics.append(cell);
       }
-      const footer=make('span','card-foot');footer.append(make('span','',inches.format(m.length)+' × '+display(m.width,'in')),make('b','',action+' →'));
+      const footer=make('span','card-foot');footer.append(make('span','',lengthValue(m.length,'in')+' × '+lengthLabel(m.width,'in')),make('b','',action+' →'));
       card.append(photo,make('span','card-brand',m.brand),make('strong','card-title',name),tags,metrics,footer);
       card.addEventListener('click',()=>{activeList.card=card.id;navigate('viewer',[...retained,id]);});
       cards.append(card);
@@ -274,11 +301,23 @@
   }
 
   const measurements=[
-    ['Length','length','in'],['Width','width','in'],['Handle length (listed)','handle','in'],['Butt to band (modeled)','handleToBandMm','mm'],['Grip circumference','circumference',''],
+    ['Length','length','in'],['Width','width','in'],['Butt to band (modeled)','handleToBandMm','mm'],['Handle length (brand reference)','handle','in'],['Grip circumference','circumference','in'],
     ['Core thickness','core','mm'],['Weight','weight','']
   ];
   function showStats(){
-    const host=$('#spec-panel');host.replaceChildren(make('h2','','Paddle measurements'));
+    const host=$('#spec-panel');
+    const heading=make('div','spec-heading'),unitLabel=make('label','','Units'),units=make('select');
+    for(const [value,label] of Object.entries(unitOptions))units.add(new Option(label,value));
+    units.value=measurementUnit;
+    units.addEventListener('change',()=>{
+      measurementUnit=units.value;
+      try { localStorage.setItem(unitKey,measurementUnit); } catch {}
+      showStats().focus({preventScroll:true});
+      schedule();
+    });
+    unitLabel.append(units);
+    heading.append(make('h2','','Paddle measurements'),unitLabel);
+    host.replaceChildren(heading);
     const table=make('table','spec-table');const head=table.createTHead().insertRow();
     const header=make('th','','Measurement');header.scope='col';head.append(header);
     selected.forEach(id=>{
@@ -290,7 +329,10 @@
     for(const [label,key,unit] of measurements){
       const dimension=key==='length'||key==='width';
       const row=tbody.insertRow(),name=make('th','',dimension&&hasModeledDimensions?label+' (viewer scale)':label);name.scope='row';row.append(name);
-      for(const id of selected)row.insertCell().textContent=display(entry(id)[key],unit);
+      for(const id of selected){
+        const value=entry(id)[key];
+        row.insertCell().textContent=key==='weight'?weightLabel(value):lengthLabel(value,unit);
+      }
     }
     const sources=make('div','spec-links');
     for(const id of selected){
@@ -301,10 +343,10 @@
         sources.append(specs);
       }
     }
-    host.append(table,sources);
+    host.append(table,make('p','measurement-note','Butt to band measures the modeled grip on the paddle’s overall scale. Brand handle lengths may use different endpoints.'),sources);
     if(selected.length===2){
       const a=entry(selected[0]),b=entry(selected[1]);
-      const diff=(value,unit,more,less)=>{const n=Math.round(Math.abs(value)*100)/100;return n?n+' '+unit+' '+(value>0?more:less):null;};
+      const diff=(value,unit,more,less)=>{const n=Math.abs(value);return Number(lengthValue(n,unit))?lengthLabel(n,unit)+' '+(value>0?more:less):null;};
       const values=[diff(b.length-a.length,'in','longer','shorter'),diff(b.width-a.width,'in','wider','narrower')].filter(Boolean);
       const thickness=diff(b.core-a.core,'mm','thicker','thinner');
       const first=short(selected[0]),second=short(selected[1]);
@@ -328,6 +370,7 @@
       if(m.modelNotes)details.append(make('p','',m.modelNotes));
       host.append(details);
     }
+    return units;
   }
   function selectionControls(){
     const pair=selected.length===2,row=$('#selection-row');
@@ -527,21 +570,23 @@
       if(x>12&&x<w-12&&y>9&&y<h-8)appendSVG('text',{x,y,'text-anchor':horiz?'middle':'end'},text);
     }
     const maxPixels=Math.min(95,w*.22);
-    const increments=[.005,.01,.02,.025,.05,.1,.2];
-    const metres=increments.filter(m=>m*h/spanY<=maxPixels).pop()||.005;
+    const increments=measurementUnit==='in'
+      ? [.125,.25,.5,1,2,3,4,6,8].map(inches=>inches*.0254)
+      : [.001,.002,.005,.01,.02,.05,.1,.2];
+    const metres=increments.filter(m=>m*h/spanY<=maxPixels).pop()||increments[0];
     const lengthPx=metres*h/spanY;
     appendSVG('path',{d:'M16 '+(h-18)+'v5h'+lengthPx+'v-5'});
-    appendSVG('text',{x:16+lengthPx/2,y:h-22,'text-anchor':'middle'},Math.round(metres*1000)+' mm');
+    appendSVG('text',{x:16+lengthPx/2,y:h-22,'text-anchor':'middle'},lengthLabel(metres*1000,'mm'));
     if(selected.length!==1||!['front','edge'].includes(inspect.angle))return;
     const current=entry(selected[0]),physicalHeight=current.length*.0254,halfWidth=current.width*.0254/2;
     if(inspect.angle==='front'){
       const top=screen([0,physicalHeight,0]),bas=screen([0,0,0]),left=screen([-halfWidth,physicalHeight*.8,0]),right=screen([halfWidth,physicalHeight*.8,0]);
-      ruler([left[0],top[1]-9],[right[0],top[1]-9],display(current.width,'in'),'horizontal');
+      ruler([left[0],top[1]-9],[right[0],top[1]-9],lengthLabel(current.width,'in'),'horizontal');
       const x=left[0]-12;
-      if(x>63)ruler([x,top[1]],[x,bas[1]],display(current.length,'in'),'vertical');
+      if(x>63)ruler([x,top[1]],[x,bas[1]],lengthLabel(current.length,'in'),'vertical');
     }else{
       const a=screen([0,physicalHeight,-current.core/2000]),b=screen([0,physicalHeight,current.core/2000]);
-      ruler([a[0],a[1]-9],[b[0],b[1]-9],current.core+' mm core','horizontal');
+      ruler([a[0],a[1]-9],[b[0],b[1]-9],lengthLabel(current.core,'mm')+' core','horizontal');
     }
   }
   function schedule(){

@@ -1114,7 +1114,7 @@ window.PADDLE_LAB_CATALOG = {
     "name": "LUZZ Glider 2026",
     "shape": "Hybrid",
     "length": 16.34,
-    "width": 7.48,
+    "width": 7.68,
     "handle": 5.31,
     "core": 16,
     "weight": "7.94 oz",
