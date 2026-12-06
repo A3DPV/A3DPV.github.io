@@ -245,11 +245,9 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
     <figure class="studio-figure">
       <div class="stage home-stage" id="home-stage">
         <img class="fallback" id="home-poster" src="images/franklin-c45-hybrid-14mm-studio.webp" alt="Studio view of a perforated ball over the Franklin C45 Hybrid." width="800" height="500">
-        <canvas id="scene" aria-label="A perforated 3D pickleball rises from the featured paddle and lands on its face." role="img"></canvas>
-        <div class="scene-note" hidden></div>
+        <canvas id="scene" hidden aria-label="Interactive paddle inspection." role="img"></canvas>
       </div>
-      <figcaption class="scene-caption"><div class="caption-model">Franklin C45 Hybrid<span>14 mm core</span></div><button id="play" class="play" type="button"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg><span>Pause toss</span></button></figcaption>
-      <label id="scrub-label" class="scrub" hidden>Toss position<input id="scrub" type="range" min="0" max="1000" value="600" aria-label="Toss position"></label>
+      <figcaption class="scene-caption"><div class="caption-model">Franklin C45 Hybrid<span>14 mm core</span></div><button id="play" class="play" type="button"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg><span>Pause slideshow</span></button></figcaption>
     </figure>
   </section>
   <section id="catalog" class="page catalog" hidden aria-label="Paddle list">
@@ -270,7 +268,7 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
         <div class="stage viewer-stage" id="viewer-stage">
           <div id="viewer-poster" class="fallback reference-fallback" aria-label="Reference views"></div>
           <svg class="measure" id="measure" aria-hidden="true"></svg>
-          <div class="scene-note" hidden></div>
+          <div id="viewer-status" class="scene-note" role="status" hidden></div>
         </div>
         <div id="view-tools">
           <div id="blend-tools" class="blend-tools" hidden><fieldset class="outline-picks"><legend>Outlines</legend><label class="outline-check"><input type="checkbox" id="outline-a"><span>A</span></label><label class="outline-check"><input type="checkbox" id="outline-b"><span>B</span></label></fieldset><label class="opacity" for="opacity">B opacity <input id="opacity" type="range" min="0" max="100" step="1" value="50"><output id="opacity-value" for="opacity">50%</output></label></div>
@@ -333,124 +331,7 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
 })();
 </script>
 </div>
-<script src="models/franklin.js"></script>
-<script src="models/franklin-c45-parris-todd-13-25mm.js"></script>
-<script src="models/franklin-whip-dynasty-14mm.js"></script>
-<script src="models/franklin-whip-hybrid-14mm.js"></script>
-<script src="models/selkirk.js"></script>
-<script src="models/pegasus.js"></script>
-<script src="models/spitfire-w.js"></script>
-<script src="models/flash-ft.js"></script>
-<script src="models/coral-w.js"></script>
-<script src="models/j3cr.js"></script>
-<script src="models/unmarked.js"></script>
-<script src="models/rush.js"></script>
-<script src="models/boomstik-st.js"></script>
-<script src="models/boomstik.js"></script>
-<script src="models/loco-hyb.js"></script>
-<script src="models/loco-e.js"></script>
-<script src="models/frost.js"></script>
-<script src="models/swift.js"></script>
-<script src="models/coral-hyb.js"></script>
-<script src="models/coral-e.js"></script>
-<script src="models/spitfire-e.js"></script>
-<script src="models/inferno2.js"></script>
-<script src="models/cannon.js"></script>
-<script src="models/vsol-el.js"></script>
-<script src="models/flash.js"></script>
-<script src="models/jade.js"></script>
-<script src="models/q2.js"></script>
-<script src="models/m105.js"></script>
-<script src="models/j6cr.js"></script>
-<script src="models/j2cr.js"></script>
-<script src="models/ignite.js"></script>
-<script src="models/vapor.js"></script>
-<script src="models/hurache.js"></script>
-<script src="models/ultre.js"></script>
-<script src="models/jelly.js"></script>
-<script src="models/echo-hyb.js"></script>
-<script src="models/echo-e.js"></script>
-<script src="models/cmd-hyb.js"></script>
-<script src="models/cmd-el.js"></script>
-<script src="models/aura-e.js"></script>
-<script src="models/aura-hyb.js"></script>
-<script src="models/perseus-pro-v.js"></script>
-<script src="models/vsol-tour-bloom.js"></script>
-<script src="models/pegasus-jelly2.js"></script>
-<script src="models/cmd-wb.js"></script>
-<script src="models/cpx-hyper-plus.js"></script>
-<script src="models/vatic-pro-v-sol-pro-flash.js"></script>
-<script src="models/enhance-mpp-echo-widebody.js"></script>
-<script src="models/crbn-trufoam-barrage-4.js"></script>
-<script src="models/rpm-friction-pro.js"></script>
-<script src="models/11six24-vapor-jelly-bean-2.js"></script>
-<script src="models/enhance-mpp-turbo-armorgrit-elongated.js"></script>
-<script src="models/omni-e.js"></script>
-<script src="models/cannon-original.js"></script>
-<script src="models/loco-original-hyb.js"></script>
-<script src="models/hurache-jb2.js"></script>
-<script src="models/zen-splus.js"></script>
-<script src="models/kosmos-v.js"></script>
-<script src="models/perseus-iv.js"></script>
-<script src="models/loco-original-e.js"></script>
-<script src="models/glider26.js"></script>
-<script src="models/coral-original-h.js"></script>
-<script src="models/q2-w.js"></script>
-<script src="models/loco-original-s.js"></script>
-<script src="models/pressure-x-8e-h.js"></script>
-<script src="models/owl-cxe.js"></script>
-<script src="models/inferno-pro4.js"></script>
-<script src="models/j6cr-original.js"></script>
-<script src="models/veyra-e.js"></script>
-<script src="models/draco-op-h.js"></script>
-<script src="models/spartus-p1-standard.js"></script>
-<script src="models/e6-ignis.js"></script>
-<script src="models/enhance-turbo-hybrid.js"></script>
-<script src="models/joola-perseus-power-fx.js"></script>
-<script src="models/honolulu-j2fc-plus.js"></script>
-<script src="models/enhance-turbo-armor-widebody.js"></script>
-<script src="models/aura-base-hyb.js"></script>
-<script src="models/cyclone-e.js"></script>
-<script src="models/arc-e.js"></script>
-<script src="models/boomstik-w.js"></script>
-<script src="models/scorpeus-iv.js"></script>
-<script src="models/fuze-vg-e.js"></script>
-<script src="models/black-opal.js"></script>
-<script src="models/enhance-turbo-original-e.js"></script>
-<script src="models/p1-hybrid.js"></script>
-<script src="models/omni-w.js"></script>
-<script src="models/c45-dynasty-16.js"></script>
-<script src="models/pressure-x-8m-h.js"></script>
-<script src="models/boulder-opal.js"></script>
-<script src="models/gx2-power-hybrid.js"></script>
-<script src="models/aura-widebody.js"></script>
-<script src="models/diadem-hush.js"></script>
-<script src="models/draco-e.js"></script>
-<script src="models/coral-original-e.js"></script>
-<script src="models/veyra-w.js"></script>
-<script src="models/frozen-inferno.js"></script>
-<script src="models/aireo-cyclone-h.js"></script>
-<script src="models/engage-x3.js"></script>
-<script src="models/prism-flash16.js"></script>
-<script src="models/perseus-iv14.js"></script>
-<script src="models/lance.js"></script>
-<script src="models/draco-h.js"></script>
-<script src="models/honeyfoam.js"></script>
-<script src="models/coral-w-original.js"></script>
-<script src="models/genesis-4.js"></script>
-<script src="models/j2nf.js"></script>
-<script src="models/enhance-duo-elongated.js"></script>
-<script src="models/paddletek-bantam-jolt-elongated.js"></script>
-<script src="models/holbrook-fuze-vantagrit-hybrid.js"></script>
-<script src="models/gherkin-draco-op-elongated.js"></script>
-<script src="models/vatic-pro-v-sol-pro-bloom.js"></script>
-<script src="models/sypik-triton.js"></script>
-<script src="models/agassi-pro-v-16.js"></script>
-<script src="models/head-project-flex-2026.js"></script>
-<script src="models/luzz-inferno2-m3-tama.js"></script>
-<script src="models/rpm-diesel-widebody-16mm.js"></script>
 <script src="js/catalog.js"></script>
-<script src="js/engine.js"></script>
 <script src="js/app.js"></script>
 <script type="text/plain" id="font-licenses">Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 
