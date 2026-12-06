@@ -191,9 +191,17 @@
     if(!match)return null;
     return match[2]?(Number(match[1])+Number(match[2]))/2:Number(match[1]);
   }
+  function paddleCardName(paddle){
+    const prefix=paddle.brand+' ';
+    return paddle.name.toLowerCase().startsWith(prefix.toLowerCase())
+      ? paddle.name.slice(prefix.length)
+      : paddle.name;
+  }
   function compareEntries([,a],[,b]){
     const key=sortBy.value, sign=order.value==='desc'?-1:1;
-    const byName=alphabetical.compare(a.name,b.name);
+    const byModel=alphabetical.compare(paddleCardName(a),paddleCardName(b));
+    const byName=byModel||alphabetical.compare(a.brand,b.brand);
+    if(key==='name')return sign*byModel||byName;
     if(isTextSort())return sign*alphabetical.compare(a[key],b[key])||byName;
     const x=sortableNumber(a[key]), y=sortableNumber(b[key]);
     if(x===null||y===null)return Number(x===null)-Number(y===null)||byName;
@@ -248,7 +256,7 @@
       card.setAttribute('aria-label',action+' '+m.name);
       const photo=make('span','card-photo');
       const img=make('img');img.src=m.thumbnail||m.poster;img.alt='';img.loading='lazy';photo.append(img);
-      const name=m.name.toLowerCase().startsWith(m.brand.toLowerCase()+' ')?m.name.slice(m.brand.length+1):m.name;
+      const name=paddleCardName(m);
       const tags=make('span','card-tags');tags.append(make('span','',m.shape),make('span','',display(m.core,'mm core')));
       const metrics=make('span','card-metrics');
       const cardMetrics=[[m.weight,'Weight']];
