@@ -245,10 +245,10 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
     </div>
     <figure class="studio-figure">
       <div class="stage home-stage" id="home-stage">
-        <img class="fallback" id="home-poster" src="images/franklin-c45-hybrid-14mm-studio.webp" alt="Studio view of a perforated ball over the Franklin C45 Hybrid." width="800" height="500">
+        <img class="fallback" id="home-poster" data-fallback-src="images/franklin-c45-hybrid-14mm-studio.webp" alt="" width="800" height="500">
         <canvas id="scene" hidden aria-label="Interactive paddle inspection." role="img"></canvas>
       </div>
-      <figcaption class="scene-caption"><div class="caption-model">Franklin C45 Hybrid<span>14 mm core</span></div><button id="play" class="play" type="button"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg><span>Pause toss</span></button></figcaption>
+      <figcaption class="scene-caption"><div class="caption-model"></div><button id="play" class="play" type="button"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 3h3v14H5zm7 0h3v14h-3z"/></svg><span>Pause toss</span></button></figcaption>
       <label id="scrub-label" class="scrub" hidden>Toss position<input id="scrub" type="range" min="0" max="1000" value="600" aria-label="Toss position"></label>
     </figure>
   </section>

@@ -40,7 +40,7 @@
   let viewerRequest=0;
   let heroId=null, selected=[], retained=[], position='side', opacity=1, spanY=.505;
   const outlineChoices=new Map();
-  const poster=$('#home-poster'),initialPoster=poster.getAttribute('src');
+  const poster=$('#home-poster'),initialPoster=poster.dataset.fallbackSrc;
   const photoCanvas=document.createElement('canvas');
   photoCanvas.className='fallback';photoCanvas.hidden=true;photoCanvas.setAttribute('role','img');
   homeStage.insertBefore(photoCanvas,canvas);
@@ -199,7 +199,7 @@
   }
   function showNextHero(){
     studioFallback=false;
-    heroId=studioBallId;incomingHero=null;heroElapsed=0;fading=false;captionId=null;studioSeconds=null;
+    heroId=nextFeatured()??studioBallId;incomingHero=null;heroElapsed=0;fading=false;captionId=null;studioSeconds=null;
     currentHero={id:heroId};describeHero(heroId);prepareHero(currentHero);
     photoCanvas.hidden=true;poster.hidden=false;canvas.hidden=true;
   }
