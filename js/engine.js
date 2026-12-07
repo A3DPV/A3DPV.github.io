@@ -302,7 +302,7 @@ void main(){
   }
   color=vec4(combined.rgb/max(.000001,combined.a),combined.a);
 }`;
-function webglScene(canvas,assetsById,onTextureReady=()=>{}){
+function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
   if(!gl)throw Error('WebGL 2 unavailable.');
   const main=compileGL(gl,vertexSource,fragmentSource),shadow=compileGL(gl,depthVertex,depthFragment);
@@ -391,22 +391,22 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{}){
   const firstId=Object.keys(assetsById)[0];
   const ballId=Object.keys(assetsById).find(id=>assetsById[id].parts.some(part=>part.group==='ball'))||firstId;
   function getModel(id){
-    if(!assetsById[id])return null;
     if(models.has(id)){
       const model=models.get(id);models.delete(id);models.set(id,model);return model;
     }
+    if(!assetsById[id])return null;
     const model=uploadModel(assetsById[id]);models.set(id,model);
     model.loaded.then(()=>{if(!model.disposed)onTextureReady();},()=>{if(!model.disposed)console.warn('Could not decode one paddle texture:',id);});
     return model;
   }
   function pruneModels(inUse){
-    const retain=new Set([...inUse,ballId]);
+    const retain=new Set(inUse);
     for(const [id,model] of models){
       if(models.size<=5)break;
       if(!retain.has(id)){models.delete(id);disposeModel(model);}
     }
   }
-  const loaded=getModel(ballId).loaded;
+  const loaded=lazy?Promise.resolve():getModel(ballId).loaded;
   async function replaceModel(id,asset){
     if(!assetsById[id])throw Error('Unknown paddle model.');
     const version=(versions.get(id)||0)+1;
@@ -495,9 +495,10 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{}){
     const ids=studio?[options.heroId,options.heroNextId].filter(Boolean):(options.selected||options.ids||[]);
     const objects=ids.map(getModel).filter(Boolean).slice(0,2);
     if(!objects.length)objects.push(getModel(firstId));
-    pruneModels(options.preloadId?[...ids,options.preloadId]:ids);
+    const studioBallId=options.studioBallId||ballId;
+    pruneModels([...ids,options.preloadId,studio?studioBallId:null]);
     const pair=!studio&&objects.length===2,aspect=resize(pair);
-    const ballParts=studio?(getModel(ballId)?.ballParts||[]):[];
+    const ballParts=studio?(getModel(studioBallId)?.ballParts||[]):[];
     const position=options.position??inspect?.placement??'side';
     const matrices=[];
     let eye,vp,spanY;
