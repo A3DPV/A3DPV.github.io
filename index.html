@@ -204,8 +204,8 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
 }
 .contact-header { display:flex; align-items:center; gap:10px }
 .contact-avatar {
-  width:36px; height:36px; flex:none; display:grid; place-items:center;
-  border-radius:50%; background:#ffc48b; color:#532a12; font:650 18px/1 var(--font);
+  width:36px; height:36px; flex:none; display:block;
+  border-radius:50%; object-fit:cover;
 }
 .contact-sender { flex:1; display:grid; gap:3px; line-height:1.1 }
 .contact-sender strong { font-size:15px }
@@ -297,7 +297,7 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
 </footer>
 <aside class="contact-card" id="contact-card" aria-label="Discord contact from Aaron" hidden>
   <div class="contact-header">
-    <span class="contact-avatar" aria-hidden="true">A</span>
+    <img class="contact-avatar" src="images/discord-avatar.webp" alt="" width="36" height="36">
     <div class="contact-sender"><strong>Aaron</strong><small>Discord</small></div>
     <button class="contact-close" type="button" aria-label="Dismiss Aaron's message">×</button>
   </div>
