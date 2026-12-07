@@ -214,6 +214,7 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
   width:44px; height:44px; margin:-6px -8px -6px 0; border:0; border-radius:50%;
   background:transparent; color:var(--muted); font:400 23px/1 var(--font);
 }
+#share-feedback:empty{display:none}
 .contact-close:hover { background:var(--field); color:var(--ink) }
 .contact-card p { margin:12px 0 0; padding:10px 12px; border-radius:4px 13px 13px;
   background:var(--field); font-size:14px; line-height:1.5; text-align:left }
@@ -257,7 +258,7 @@ button.secondary:hover,.mode-buttons button:hover,.camera-buttons button:hover,.
     <p id="result-status" class="results" aria-live="polite"></p><div id="model-list" class="model-list"></div>
   </section>
   <section id="viewer" class="page" hidden aria-label="Pale drafting table">
-    <div class="page-header viewer-header"><div class="title-slot"></div><div class="head-controls"><button id="browse" class="secondary" type="button">Paddle list</button><button class="primary" id="add-paddle" type="button">Add a paddle</button></div></div>
+    <div class="page-header viewer-header"><div class="title-slot"></div><div class="head-controls"><button id="browse" class="secondary" type="button">Paddle list</button><button id="copy-paddle-link" class="secondary" type="button">Copy paddle link</button><span id="share-feedback" role="status"></span><button class="primary" id="add-paddle" type="button">Add a paddle</button></div></div>
     <div class="selection-row" id="selection-row"></div>
     <div class="viewer-layout">
       <div class="table">

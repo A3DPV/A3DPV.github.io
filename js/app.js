@@ -1,5 +1,14 @@
 (function start(){
   const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+  const shellUrl=new URL(location.href);
+  shellUrl.hash='';
+  const siteRoot=new URL('./',shellUrl);
+  const cleanUrls=['http:','https:'].includes(siteRoot.protocol);
+  if(cleanUrls){
+    const base=document.createElement('base');
+    base.href=siteRoot.href;
+    document.head.prepend(base);
+  }
   const canvas=$('#scene'),homeStage=$('#home-stage'),viewStage=$('#viewer-stage'),title=$('#page-title');
   const viewTools=$('#view-tools'),play=$('#play'),scrub=$('#scrub'),search=$('#search');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)'),darkQuery=matchMedia('(prefers-color-scheme: dark)');
@@ -420,6 +429,8 @@
       tag.append(key,make('small','',i?'B':'A'),make('strong','',short(id)),remove);row.append(tag);
     });
     $('#add-paddle').hidden=pair||Object.keys(catalog).length<2;
+    $('#copy-paddle-link').hidden=pair;
+    $('#share-feedback').textContent='';
     $('#placement-tools').hidden=!pair||!memory.ready;$('#blend-tools').hidden=!pair||!memory.ready;
     $('#position-select').value=position;for(const [i,control] of [$('#outline-a'),$('#outline-b')].entries()){
       control.checked=outlineChoices.get(selected[i])===true;
@@ -465,7 +476,18 @@
     if(page==='catalog'&&ids.length)return '#catalog/add/'+ids[0];
     return '#'+page;
   }
+  function paddlePath(id){return 'paddles/'+encodeURIComponent(id)+'/';}
+  function addressFor(page,ids){
+    return cleanUrls&&page==='viewer'&&ids.length===1
+      ? new URL(paddlePath(ids[0]),siteRoot)
+      : new URL(pathFor(page,ids),shellUrl);
+  }
   function readAddress(){
+    if(cleanUrls&&location.pathname.startsWith(siteRoot.pathname)){
+      const relative=location.pathname.slice(siteRoot.pathname.length);
+      const id=relative.match(/^paddles\/([a-z0-9-]+)\/?$/)?.[1];
+      if(id&&Object.hasOwn(catalog,id))return {page:'viewer',ids:[id]};
+    }
     const hash=location.hash.slice(1),[page,...bits]=hash.split('/');
     const valid=xs=>Array.from(new Set(xs.filter(id=>Object.hasOwn(catalog,id)))).slice(0,2);
     if(page==='viewer'){const ids=valid(bits);return {page,ids:ids.length?ids:[Object.keys(catalog)[0]].filter(Boolean)};}
@@ -515,17 +537,40 @@
     schedule();
   }
   function navigate(page,ids=[],keepCamera=false){
-    const path=pathFor(page,ids);
-    if(location.hash===path&&memory.screen===page)return;
-    try{history.pushState(null,'',path);}catch{location.hash=path;}
+    const address=addressFor(page,ids);
+    if(location.href===address.href&&memory.screen===page)return;
+    try{history.pushState(null,'',address);}
+    catch{location.href=new URL(pathFor(page,ids),shellUrl).href;return;}
     route(page,ids,true,keepCamera);
   }
-  function readRoute(focus=true){const {page,ids}=readAddress();route(page,ids,focus);}
+  function readRoute(focus=true){
+    const {page,ids}=readAddress();
+    if(cleanUrls&&page==='viewer'&&ids.length===1){
+      const address=addressFor(page,ids);
+      if(location.href!==address.href){
+        try{history.replaceState(history.state,'',address);}catch{}
+      }
+    }
+    route(page,ids,focus);
+  }
   addEventListener('popstate',()=>readRoute());
   $('#go-home').addEventListener('click',()=>navigate('home'));
   $('#next').addEventListener('click',()=>navigate('catalog'));
   $('#catalog-back').addEventListener('click',()=>retained.length?navigate('viewer',retained):navigate('home'));
   $('#browse').addEventListener('click',()=>navigate('catalog'));
+  $('#copy-paddle-link').addEventListener('click',async()=>{
+    const [id]=selected;
+    if(selected.length!==1)return;
+    const url=new URL(paddlePath(id),'https://a3dpv.github.io/').href;
+    try {
+      await navigator.clipboard.writeText(url);
+      if(memory.screen==='viewer'&&selected.length===1&&selected[0]===id){
+        $('#share-feedback').textContent='Paddle link copied.';
+      }
+    } catch {
+      window.prompt('Copy this paddle link',url);
+    }
+  });
   $('#footer-library').addEventListener('click',()=>navigate('catalog'));
   $('#add-paddle').addEventListener('click',()=>navigate('catalog',selected.slice(0,1)));
   $('#swap-order').addEventListener('click',()=>navigate('viewer',selected.slice().reverse(),true));
