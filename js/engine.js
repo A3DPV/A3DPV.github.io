@@ -1,4 +1,99 @@
 // Dimensions and translations are in metres.
+// Mesh-only width and length corrections. Catalog specifications are independent.
+const paddleMeshScale = new Map(Object.entries({
+  "aireo-cyclone-h":[0.9936901,1.0019001],
+  "arc-e":[1,0.9927273],
+  "aura-base-hyb":[1.0066479,1.0049565],
+  "aura-e":[0.984,1],
+  "aura-hyb":[1.0165246,1.0003054],
+  "black-opal":[1.0066479,0.9969807],
+  "boomstik":[0.9907611,1],
+  "boomstik-st":[1.0001586,1],
+  "boomstik-w":[0.985,1.0031472],
+  "boulder-opal":[1.0066479,0.9969807],
+  "c45-dynasty-16":[0.9870466,1.0061217],
+  "cannon":[0.9868491,0.9976196],
+  "cannon-original":[0.9868491,0.9976196],
+  "cmd-wb":[1.0002328,1.000005],
+  "coral-e":[1.0135674,0.9927273],
+  "coral-hyb":[1.0199482,0.9969807],
+  "coral-original-h":[1.0066479,0.9969807],
+  "coral-w":[1.0100367,1.0051133],
+  "cpx-hyper-plus":[1.0026316,0.9978572],
+  "crbn-trufoam-barrage-4":[1.0103584,0.9956911],
+  "cyclone-e":[0.9986894,0.9951612],
+  "e6-ignis":[1.0233683,1],
+  "echo-e":[0.984,0.9927273],
+  "echo-hyb":[0.9910611,0.9969807],
+  "enhance-duo-elongated":[0.984,1],
+  "enhance-mpp-echo-widebody":[0.985,1],
+  "enhance-turbo-armor-widebody":[0.97875,1],
+  "enhance-turbo-hybrid":[0.9910611,0.9969807],
+  "enhance-turbo-original-e":[0.984,1],
+  "flash":[1.0066479,0.9969807],
+  "flash-ft":[1.0066479,0.9969807],
+  "franklin":[0.9868421,0.9969325],
+  "franklin-c45-parris-todd-13-25mm":[1,0.9969205],
+  "frost":[1.0066479,0.9969807],
+  "frozen-inferno":[0.9868491,0.9976196],
+  "genesis-4":[1.0167742,0.9956911],
+  "glider26":[0.9936016,0.9945184],
+  "gx2-power-hybrid":[0.9936901,0.9956911],
+  "holbrook-fuze-vantagrit-hybrid":[0.9845161,1],
+  "honeyfoam":[0.992,0.9927273],
+  "honolulu-j2fc-plus":[1.000101,1.0000121],
+  "hurache":[1,0.9939394],
+  "hurache-jb2":[1,0.9939394],
+  "inferno-pro4":[0.9868491,0.9976196],
+  "inferno2":[0.9895235,0.9976196],
+  "j2cr":[0.9936901,0.9956911],
+  "j2nf":[1.000101,1.0000121],
+  "j6cr":[0.9973822,1.0012543],
+  "j6cr-original":[0.9973822,1.0012543],
+  "jelly":[0.997437,0.9969779],
+  "kosmos-v":[0.9910611,0.9969807],
+  "loco-e":[1.0008116,1],
+  "loco-hyb":[1.0002072,1.0000121],
+  "loco-original-e":[1.0008116,1],
+  "loco-original-hyb":[1.0002072,1.0000121],
+  "luzz-inferno2-m3-tama":[1.0002211,0.9915734],
+  "m105":[0.9973822,1.0012543],
+  "omni-e":[1.006871,1],
+  "omni-w":[1,1.0031472],
+  "p1-hybrid":[1.0066479,1],
+  "pegasus":[0.9916062,1.0051133],
+  "pegasus-jelly2":[0.9830684,1.0051133],
+  "pressure-x-8e-h":[0.9936901,1.0030986],
+  "pressure-x-8m-h":[0.9936901,1.0030986],
+  "prism-flash16":[0.9910611,1.0049565],
+  "q2":[0.984,1],
+  "rpm-friction-pro":[0.984,1],
+  "rush":[1.0028955,1.0030515],
+  "spartus-p1-standard":[0.985,1],
+  "sypik-triton":[1.0135674,1],
+  "ultre":[0.997437,0.9969779],
+  "vapor":[1,0.9926154],
+  "vatic-pro-v-sol-pro-bloom":[0.985,1],
+  "vatic-pro-v-sol-pro-flash":[0.9910611,0.9969807],
+  "veyra-e":[1,0.9927273],
+  "veyra-w":[1,0.9925],
+  "vsol-el":[0.984,0.9927273],
+  "zen-splus":[0.9936901,1.0000121],
+}));
+
+function scalePaddleVertices(vertices,[widthScale,lengthScale]){
+  for(let i=0;i<vertices.length;i+=8){
+    vertices[i]*=widthScale;
+    vertices[i+1]*=lengthScale;
+    // Normals use the inverse scale so lighting follows the new surface.
+    const x=vertices[i+3]/widthScale,y=vertices[i+4]/lengthScale,z=vertices[i+5];
+    const magnitude=Math.hypot(x,y,z)||1;
+    vertices[i+3]=x/magnitude;
+    vertices[i+4]=y/magnitude;
+    vertices[i+5]=z/magnitude;
+  }
+}
+
 const V = {
   add: (a,b)=>a.map((x,i)=>x+b[i]),
   sub: (a,b)=>a.map((x,i)=>x-b[i]),
@@ -353,8 +448,9 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
       im.crossOrigin='anonymous';im.src=src;
     });
   }
-  function uploadModel(asset){
+  function uploadModel(id,asset){
     const model={parts:[],ballParts:[],textures:[],width:0,height:0,depth:0,disposed:false};
+    const meshScale=paddleMeshScale.get(id);
     try{
       model.textures=asset.textures.map(()=>createTexture());
       const materialMaps=new Set();
@@ -367,6 +463,7 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
         }else vert=new Float32Array(raw.buffer);
         const idx=new Uint16Array(decodeBytes(m.i).buffer);
         if(!vert.length||vert.length%8||!idx.length||m.tex>=model.textures.length)throw Error('Incomplete paddle geometry or material.');
+        if(meshScale&&m.group!=='ball')scalePaddleVertices(vert,meshScale);
         if(m.metalRoughTex!=null){
           if(!Number.isInteger(m.metalRoughTex)||!model.textures[m.metalRoughTex])throw Error('Invalid metallic-roughness texture.');
           materialMaps.add(m.metalRoughTex);
@@ -395,7 +492,7 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
       const model=models.get(id);models.delete(id);models.set(id,model);return model;
     }
     if(!assetsById[id])return null;
-    const model=uploadModel(assetsById[id]);models.set(id,model);
+    const model=uploadModel(id,assetsById[id]);models.set(id,model);
     model.loaded.then(()=>{if(!model.disposed)onTextureReady();},()=>{if(!model.disposed)console.warn('Could not decode one paddle texture:',id);});
     return model;
   }
@@ -411,7 +508,7 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
     if(!assetsById[id])throw Error('Unknown paddle model.');
     const version=(versions.get(id)||0)+1;
     versions.set(id,version);
-    const candidate=uploadModel(asset);
+    const candidate=uploadModel(id,asset);
     try{
       await candidate.loaded;
       if(versions.get(id)!==version){disposeModel(candidate);return false;}
