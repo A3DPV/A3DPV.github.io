@@ -12,7 +12,11 @@
   const canvas=$('#scene'),homeStage=$('#home-stage'),viewStage=$('#viewer-stage'),title=$('#page-title');
   const viewTools=$('#view-tools'),play=$('#play'),scrub=$('#scrub'),search=$('#search');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)'),darkQuery=matchMedia('(prefers-color-scheme: dark)');
-  const theme=$('#theme');theme.value=document.documentElement.dataset.theme||'system';
+  const appearance=document.documentElement;
+  const themeButton=$('#theme'),themeSun=$('[data-sun]'),themeMoon=$('[data-moon]');
+  const viewerTable=$('#viewer-table'),fullscreenButton=$('#viewer-fullscreen');
+  const expandIcon=$('[data-expand]'),contractIcon=$('[data-contract]');
+  let fullscreenPending=false;
   const modelData=window.PADDLE_LAB_MODELS=Object.create(null);
   const scriptRequests=new Map();
   function loadScript(src){
@@ -61,7 +65,39 @@
     cap:'Butt-cap view. Scroll or pinch to inspect the base of the grip.',
     free:'Free view. Drag to rotate, or select Pan to move the paddle.'
   };
-  function appearanceIsDark(){return theme.value==='dark'||theme.value==='system'&&darkQuery.matches;}
+  function appearanceIsDark(){
+    return (appearance.dataset.theme||(darkQuery.matches?'dark':'light'))==='dark';
+  }
+  function syncTheme(){
+    const dark=appearanceIsDark();
+    const label=dark?'Switch to light mode':'Switch to dark mode';
+    themeButton.setAttribute('aria-label',label);
+    themeButton.title=label;
+    themeSun.toggleAttribute('hidden',!dark);
+    themeMoon.toggleAttribute('hidden',dark);
+  }
+  function viewerIsFullscreen(){
+    return document.fullscreenElement===viewerTable||viewerTable.classList.contains('is-expanded');
+  }
+  function syncFullscreen(){
+    const active=viewerIsFullscreen();
+    const label=active?'Exit fullscreen':'Enter fullscreen';
+    viewerTable.classList.toggle('is-fullscreen',active);
+    fullscreenButton.setAttribute('aria-label',label);
+    fullscreenButton.title=label;
+    expandIcon.toggleAttribute('hidden',active);
+    contractIcon.toggleAttribute('hidden',!active);
+    schedule();
+  }
+  function expandViewer(expanded){
+    viewerTable.classList.toggle('is-expanded',expanded);
+    appearance.classList.toggle('viewer-expanded',expanded);
+    syncFullscreen();
+  }
+  async function exitViewerFullscreen(){
+    if(viewerTable.classList.contains('is-expanded'))expandViewer(false);
+    if(document.fullscreenElement===viewerTable)await document.exitFullscreen();
+  }
   function syncPlay(){
     const text=(memory.paused?'Play ':'Pause ')+(memory.dead||studioFallback?'slideshow':'toss');play.querySelector('span').textContent=text;
     const canScrub=memory.paused&&currentHero?.ready&&!memory.dead&&!studioFallback;
@@ -496,6 +532,7 @@
   }
   function route(page,ids=[],focus=true,keepCamera=false){
     if(page==='viewer'&&!ids.length)page='catalog';
+    if(page!=='viewer'&&viewerIsFullscreen())exitViewerFullscreen().catch(syncFullscreen);
     const prior=memory.screen;
     rememberList(true);
     activeList=null;
@@ -592,12 +629,41 @@
     studioSeconds=CYCLE*Number(scrub.value)/1000;
     schedule();
   });
-  theme.addEventListener('change',()=>{
-    if(theme.value==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme.value;
-    try{if(theme.value==='system')localStorage.removeItem('aaron-paddle-lab-theme');else localStorage.setItem('aaron-paddle-lab-theme',theme.value);}catch{}
+  syncTheme();
+  themeButton.addEventListener('click',()=>{
+    const next=appearanceIsDark()?'light':'dark';
+    appearance.dataset.theme=next;
+    try{localStorage.setItem('aaron-paddle-lab-theme',next);}catch{}
+    syncTheme();
     schedule();
   });
-  darkQuery.addEventListener('change',()=>{schedule();});
+  darkQuery.addEventListener('change',()=>{syncTheme();schedule();});
+  document.addEventListener('fullscreenchange',syncFullscreen);
+  fullscreenButton.addEventListener('click',async()=>{
+    if(fullscreenPending)return;
+    fullscreenPending=true;
+    try{
+      if(viewerIsFullscreen()){
+        await exitViewerFullscreen();
+      }else if(document.fullscreenEnabled&&viewerTable.requestFullscreen){
+        await viewerTable.requestFullscreen();
+      }else{
+        expandViewer(true);
+      }
+    }catch{
+      if(memory.screen==='viewer'&&!viewerIsFullscreen())expandViewer(true);
+    }finally{
+      fullscreenPending=false;
+      if(memory.screen!=='viewer'&&viewerIsFullscreen())exitViewerFullscreen().catch(syncFullscreen);
+      syncFullscreen();
+    }
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&viewerTable.classList.contains('is-expanded')){
+      expandViewer(false);
+      fullscreenButton.focus({preventScroll:true});
+    }
+  });
   reduce.addEventListener('change',e=>{if(e.matches)playState(true);});
   document.addEventListener('visibilitychange',()=>{memory.last=0;if(!document.hidden)schedule();});
   for(const mode of ['rotate','pan'])$('#'+mode).addEventListener('click',()=>{inspect.mode=mode;syncTools();});
