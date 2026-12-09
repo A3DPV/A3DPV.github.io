@@ -416,6 +416,14 @@
         row.insertCell().textContent=key==='weight'?weightLabel(value):key==='core'?coreLabel(value):lengthLabel(value,unit);
       }
     }
+    const extraSpecs=selected.map(id=>entry(id).manufacturerSpecs||{});
+    const specLabels=new Set(extraSpecs.flatMap(specs=>Object.keys(specs)));
+    for(const label of specLabels){
+      const row=tbody.insertRow(),name=make('th','',label);
+      name.scope='row';
+      row.append(name);
+      for(const specs of extraSpecs)row.insertCell().textContent=specs[label]??'Unpublished';
+    }
     const sources=make('div','spec-links');
     for(const id of selected){
       const m=entry(id);
