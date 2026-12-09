@@ -2113,7 +2113,7 @@ window.PADDLE_LAB_CATALOG = {
     "handleToBandMm": 137.83,
     "aliases": "Fuse Plus Hybrid W Frost DuraGrit",
     "featured": false,
-    "thumbnail": "images/pakle-fuse-plus-hybrid-w-front-view.webp",
+    "thumbnail": "images/pakle-fuse-plus-hybrid-w-cutout.webp",
     "source": "https://paklepickleball.com/products/fuse-hybrid-w-16mm",
     "sourceLabel": "Pakle specifications",
     "manufacturerSpecs": {
@@ -2144,7 +2144,7 @@ window.PADDLE_LAB_CATALOG = {
     "handleToBandMm": 140.12,
     "aliases": "Spitfire Hybrid Turbo Foam QuadFiber PermaGrit Nano",
     "featured": false,
-    "thumbnail": "images/spartus-spitfire-hybrid-front-view.webp",
+    "thumbnail": "images/spartus-spitfire-hybrid-cutout.webp",
     "source": "https://gospartus.com/products/spitfire-hybrid",
     "sourceLabel": "Spartus specifications",
     "manufacturerSpecs": {
