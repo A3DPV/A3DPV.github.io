@@ -2091,6 +2091,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.paddletek.com/products/tempest-veyra-widebody"
   },
   "frozen-inferno": {
+    "modelVersion": 2,
     "brand": "LUZZ",
     "shortName": "Pro 4 Frozen Inferno",
     "name": "LUZZ Pro 4 Frozen Inferno",
@@ -2693,6 +2694,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://joola.com/products/joola-hyperion-pro-v-pickleball-paddle"
   },
   "joola-scorpeus-pro-v-16": {
+    "modelVersion": 2,
     "name": "JOOLA Scorpeus Pro V 16mm",
     "shortName": "Scorpeus Pro V 16mm",
     "brand": "JOOLA",
@@ -2736,6 +2738,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://808pickle.com/products/j2fc-v2-crystal-blue%E2%84%A2-endurance-surface%E2%84%A2-pre-order"
   },
   "joola-radius-pro-v-16": {
+    "modelVersion": 2,
     "name": "JOOLA Radius Pro V 16mm",
     "shortName": "Radius Pro V 16mm",
     "brand": "JOOLA",
