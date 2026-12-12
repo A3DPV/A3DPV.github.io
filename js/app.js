@@ -37,7 +37,8 @@
   }
   async function loadModel(id){
     if(modelData[id]?.parts?.length)return;
-    const src='models/'+encodeURIComponent(id)+'.js';
+    const version=catalog[id].modelVersion;
+    const src='models/'+encodeURIComponent(id)+'.js'+(version?'?v='+encodeURIComponent(version):'');
     await loadScript(src);
     scriptRequests.delete(src);
     if(!modelData[id]?.parts?.length)throw new Error('Paddle geometry is unavailable.');
@@ -60,7 +61,7 @@
   const presets={angle:[.11,-.53,1],front:[0,0,1],back:[0,Math.PI,1],edge:[0,-Math.PI/2,1],cap:[-1.46,.08,1.48],grip:[-.24,-.66,2.45],rail:[.0,-1.29,1.69]};
   const statusCopy={
     angle:'Drag to rotate. Pinch or scroll to zoom. Arrow keys rotate, Shift + arrows pan.',
-    front:'Face view. Dimensions follow the published specifications for each model.',
+    front:'Face view. Drag to rotate or scroll to zoom.',
     back:'Back view. Drag to inspect the rear face.',
     edge:'Edge view. Core thickness is measured separately from any outer guard.',
     grip:'Grip detail. Rotate to inspect the wrap, collar and molded flats.',
@@ -102,14 +103,18 @@
     if(document.fullscreenElement===viewerTable)await document.exitFullscreen();
   }
   function syncPlay(){
-    const text=(memory.paused?'Play ':'Pause ')+(memory.dead||studioFallback?'slideshow':'toss');
+    const text=(memory.paused?'Play ':'Pause ')+(memory.dead||studioFallback?'slideshow':'shot');
     play.querySelector('span').textContent=play.title=text;
     const canScrub=memory.paused&&currentHero?.ready&&!memory.dead&&!studioFallback;
     $('#scrub-label').hidden=!canScrub;
-    if(canScrub)scrub.value=String(Math.round(mod1((studioSeconds??CYCLE*.60)/CYCLE)*1000));
+    $('#shot-strip').hidden=!currentHero?.ready||memory.dead||studioFallback;
+    if(canScrub)scrub.value=String(Math.round(heroElapsed/heroHoldMs*1000));
     play.querySelector('path').setAttribute('d',memory.paused?'M6 3l10 7-10 7z':'M5 3h3v14H5zm7 0h3v14h-3z');
   }
-  function playState(paused){memory.paused=paused;memory.last=0;syncPlay();schedule();}
+  function playState(paused){
+    if(paused&&fading){fading=false;heroElapsed=heroHoldMs;}
+    memory.paused=paused;memory.last=0;syncPlay();schedule();
+  }
   function clearPointers(){for(const id of contacts.keys()){if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);}contacts.clear();}
   function syncTools(){
     $('#rotate').setAttribute('aria-pressed',String(inspect.mode==='rotate'));$('#pan').setAttribute('aria-pressed',String(inspect.mode==='pan'));
@@ -120,11 +125,11 @@
   }
   function applyAngle(name){
     const p=presets[name];inspect.pitch=p[0];inspect.yaw=p[1];inspect.zoom=p[2];inspect.panX=0;inspect.panY=name==='cap'?.015:0;inspect.angle=name;
-    if(name==='grip'&&selected.length===1)inspect.panY=entry(selected[0]).length*.0254*.33;
-    if(name==='rail'&&selected.length===1){inspect.panY=-entry(selected[0]).length*.0254*.155;if(selected[0]==='unmarked')inspect.yaw=1.29;}
+    if(name==='grip'&&selected.length===1)inspect.panY=renderSize(selected[0]).length*.0254*.33;
+    if(name==='rail'&&selected.length===1){inspect.panY=-renderSize(selected[0]).length*.0254*.155;if(selected[0]==='unmarked')inspect.yaw=1.29;}
     if(name==='cap'&&selected.length===1){
       inspect.zoom=3.1;
-      inspect.panY=entry(selected[0]).length*.0254*.5*Math.cos(inspect.pitch);
+      inspect.panY=renderSize(selected[0]).length*.0254*.5*Math.cos(inspect.pitch);
     }
     syncTools();schedule();
   }
@@ -156,6 +161,8 @@
   }
   function short(id){return catalog[id].shortName||catalog[id].name;}
   function entry(id){return catalog[id];}
+  // Rendering may use a single nominal width where the brand lists a range.
+  function renderSize(id){return catalog[id].modelSize??catalog[id];}
   const unitOptions={in:'Inches / ounces',cm:'Centimeters / grams',mm:'Millimeters / grams'};
   const mmPerUnit={in:25.4,cm:10,mm:1};
   const unitKey='paddle-lab-measurement-unit';
@@ -172,14 +179,20 @@
     return lengthFormats[measurementUnit].format(value*mmPerUnit[sourceUnit]/mmPerUnit[measurementUnit]);
   }
   function lengthLabel(value,sourceUnit){
-    if(typeof value==='string')value=parseFloat(value);
-    return Number.isFinite(value)?lengthValue(value,sourceUnit)+' '+measurementUnit:'Unpublished';
+    if(typeof value==='string'){
+      const bounds=value.split('–').map(n=>parseFloat(n));
+      if(bounds.every(Number.isFinite))return bounds.map(n=>lengthValue(n,sourceUnit)).join('–')+' '+measurementUnit;
+    }
+    return Number.isFinite(value)?lengthValue(value,sourceUnit)+' '+measurementUnit:'';
+  }
+  function widthLabel(m){
+    return (m.widthMin?lengthValue(m.widthMin,'in')+'–':'')+lengthLabel(m.width,'in');
   }
   function coreLabel(value){
-    return Number.isFinite(value)?Number(value.toFixed(3))+' mm':'Unpublished';
+    return Number.isFinite(value)?Number(value.toFixed(3))+' mm':'';
   }
   function weightLabel(value){
-    if(!value)return 'Unpublished';
+    if(!value)return '';
     const spec=value.split(' (')[0];
     const ounces=spec.endsWith(' oz'), imperial=measurementUnit==='in';
     if(ounces===imperial)return spec;
@@ -237,10 +250,26 @@
   $('#shuffle').addEventListener('click',shuffleMatchups);
   const poolSignature=heroPool.slice().sort().join(',');
   const studioBallId='franklin';
-  const heroHoldMs=lowBandwidth?8500:5500,heroFadeMs=500;
-  let studioSeconds=null,studioFallback=false;
+  const heroHoldMs=4700,heroFadeMs=420;
+  let studioFallback=false,shotIndex=0;
   let bagMemory=null;
   let currentHero=null,incomingHero=null,heroElapsed=0,fading=false,captionId=null;
+  const shotButtons=shots.names.map((name,i)=>{
+    const button=make('button','');
+    button.type='button';button.title=name;button.setAttribute('aria-label',name);
+    button.addEventListener('click',()=>{
+      fading=false;heroElapsed=memory.paused ? .48*heroHoldMs : 0;
+      memory.last=0;selectShot(i);syncPlay();schedule();
+    });
+    $('#shot-picker').append(button);
+    return button;
+  });
+  function selectShot(index){
+    shotIndex=index%shots.names.length;
+    shotButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===shotIndex)));
+    $('#shot-title').textContent=shots.names[shotIndex];
+    canvas.setAttribute('aria-label',shots.names[shotIndex]+' with '+entry(heroId).name);
+  }
   function nextFeatured(advance=true){
     if(!heroPool.length)return null;
     let state=bagMemory;
@@ -260,7 +289,7 @@
     if(captionId===id)return;
     captionId=id;
     const m=entry(id),label=$('.caption-model');
-    label.replaceChildren(make('b','',m.name),make('span','',m.shape+'  /  '+coreLabel(m.core)));
+    label.replaceChildren(make('b','',m.name),make('span','',[m.shape,coreLabel(m.core)].filter(Boolean).join('  /  ')));
     $('#inspect-featured').setAttribute('aria-label','Inspect '+m.name);
     poster.src=m.poster||(id==='franklin'?initialPoster:m.thumbnail)||initialPoster;
     poster.alt=m.poster?'Studio render of '+m.name:m.name+' reference view';
@@ -280,7 +309,7 @@
     const request=viewerRequest;
     const active=()=>request===viewerRequest&&memory.screen==='home'&&(slot===currentHero||slot===incomingHero);
     const ids=slot.id===studioBallId?[slot.id]:[slot.id,studioBallId];
-    Promise.all([loadScript('js/engine.js?v=court'),...ids.map(loadModel)]).then(async()=>{
+    Promise.all([loadScript('js/engine.js?v=impact'),...ids.map(loadModel)]).then(async()=>{
       if(!active())return;
       const renderer=ensureScene();
       await Promise.all(ids.map(id=>renderer.preloadModel(id)));
@@ -295,9 +324,12 @@
       }else slot.failed=true;
     }).finally(trimModelData);
   }
-  function showNextHero(){
+  function showNextHero(startId){
     studioFallback=false;
-    heroId=nextFeatured()??studioBallId;incomingHero=null;heroElapsed=0;fading=false;captionId=null;studioSeconds=null;
+    const first=!heroId;
+    heroId=startId??nextFeatured()??studioBallId;incomingHero=null;fading=false;captionId=null;
+    heroElapsed=heroHoldMs*(memory.paused ? .355 : first ? .215 : 0);
+    selectShot(first?0:shotIndex+1);
     currentHero={id:heroId};describeHero(heroId);prepareHero(currentHero);
     photoCanvas.hidden=true;poster.hidden=false;canvas.hidden=true;
   }
@@ -306,7 +338,7 @@
     if(!fading){
       heroElapsed=Math.min(heroHoldMs,heroElapsed+ms);
       if(incomingHero?.failed){incomingHero=null;heroElapsed=0;}
-      if(!incomingHero&&heroElapsed>=heroHoldMs-(lowBandwidth?0:1000)){
+      if(!incomingHero&&heroElapsed>=heroHoldMs-(lowBandwidth?0:1500)){
         let id=nextFeatured();
         if(id===heroId)id=nextFeatured();
         if(id&&id!==heroId){incomingHero={id};prepareHero(incomingHero);}
@@ -316,7 +348,7 @@
       heroElapsed=Math.min(heroFadeMs,heroElapsed+ms);
       if(heroElapsed===heroFadeMs){
         currentHero=incomingHero;heroId=currentHero.id;incomingHero=null;fading=false;heroElapsed=0;
-        describeHero(heroId);
+        selectShot(shotIndex+1);describeHero(heroId);syncPlay();
         trimModelData();
       }
     }
@@ -335,7 +367,7 @@
     ctx.clearRect(0,0,w,h);
     const scale=Math.min(h/18.5,w/9),base=h/2+8.35*scale;
     function draw(slot,alpha){
-      const m=entry(slot.id),width=m.width*scale,height=m.length*scale;
+      const m=renderSize(slot.id),width=m.width*scale,height=m.length*scale;
       ctx.globalAlpha=alpha;ctx.drawImage(slot.image,(w-width)/2,base-height,width,height);
     }
     ctx.globalCompositeOperation='source-over';draw(currentHero,1-mix);
@@ -344,7 +376,7 @@
   }
   const sortBy = $('#catalog-sort');
   const order = $('#catalog-order');
-  const fields = {name:'Paddle name', brand:'Brand', shape:'Shape', weight:'Weight', core:'Core thickness', length:'Length', width:'Width', handleToBandMm:'Butt to band', circumference:'Grip circumference'};
+  const fields = {name:'Paddle name', brand:'Brand', shape:'Shape', weight:'Weight', core:'Core thickness', length:'Length', width:'Width', handleToBandMm:'Butt to band', handle:'Handle length', circumference:'Grip circumference'};
   for (const [key,label] of Object.entries(fields)) sortBy.add(new Option(label,key));
   const alphabetical = new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
   const isTextSort = () => ['name','brand','shape'].includes(sortBy.value);
@@ -405,7 +437,7 @@
     activeList={id,path,card:saved.card||''};
     search.value=saved.query||'';
     shapeFilter=saved.shape||'';
-    sortBy.value=saved.sort==='handle'?'handleToBandMm':Object.hasOwn(fields,saved.sort)?saved.sort:'name';
+    sortBy.value=Object.hasOwn(fields,saved.sort)?saved.sort:'name';
     order.value=saved.order==='desc'?'desc':'asc';
     orderLabels();searchCatalog();
     return saved;
@@ -418,7 +450,7 @@
     $$('[data-shape]').forEach(button=>button.setAttribute('aria-pressed',String(shapeFilter===button.dataset.shape)));
     const terms=folded(search.value).split(' ').filter(Boolean);
     const matches=Object.entries(catalog).filter(([id,m])=>{
-      const hay=folded([m.name,m.shortName,m.brand,m.shape,m.aliases||'',m.core+' mm',m.core+'mm'].join(' '));
+      const hay=folded([m.name,m.shortName,m.brand,m.shape,m.aliases||'',coreLabel(m.core),m.core?m.core+'mm':''].join(' '));
       return (!shapeFilter||m.shape.includes(shapeFilter))&&!retained.includes(id)&&terms.every(t=>hay.includes(t));
     }).sort(compareEntries);
     const cards=document.createDocumentFragment();
@@ -430,10 +462,11 @@
       const photo=make('span','card-photo');
       const img=make('img');img.src=m.thumbnail||m.poster;img.alt='';img.loading='lazy';photo.append(img);
       const name=paddleCardName(m);
-      photo.append(make('span','card-core',coreLabel(m.core)));
-      const tags=make('span','card-tags',m.shape+' · '+weightLabel(m.weight));
+      if(m.core)photo.append(make('span','card-core',coreLabel(m.core)));
+      const tags=make('span','card-tags',[m.shape,weightLabel(m.weight)].filter(Boolean).join(' · '));
       const footer=make('span','card-foot');
-      footer.append(make('span','',lengthValue(m.length,'in')+' × '+lengthLabel(m.width,'in')),make('b','',action+' ↗'));
+      const size=m.length&&m.width?lengthValue(m.length,'in')+' × '+widthLabel(m):'';
+      footer.append(make('span','',size),make('b','',action+' ↗'));
       card.append(photo,make('span','card-brand',m.brand),make('strong','card-title',name),tags,footer);
       card.addEventListener('click',()=>{
         activeList.card=card.id;
@@ -447,9 +480,18 @@
     $('#result-status').textContent=count?count+' '+(count===1?'paddle':'paddles')+(retained.length?' available to add':''):'No matching paddles. Try a brand or a shorter model name.';
   }
 
+  // Keep one row order across single and paired views. Product-specific marketing
+  // fields in the catalog should never change the size of the comparison table.
   const measurements=[
-    ['Length','length','in'],['Width','width','in'],['Butt to band (modeled)','handleToBandMm','mm'],['Handle length (brand reference)','handle','in'],['Grip circumference','circumference','in'],
-    ['Core thickness','core','mm'],['Weight','weight','']
+    ['Length',m=>lengthLabel(m.length,'in')],
+    ['Width',widthLabel],
+    ['Butt to band (modeled)',m=>lengthLabel(m.handleToBandMm,'mm')],
+    ['Handle length',m=>lengthLabel(m.handle,'in')],
+    ['Grip circumference',m=>lengthLabel(m.circumference,'in')],
+    ['Core thickness',m=>coreLabel(m.core)],
+    ['Weight',m=>weightLabel(m.weight)],
+    ['Balance point',m=>lengthLabel(m.balancePointMm,'mm')],
+    ...['Core material','Face material','Swingweight','Twistweight'].map(key=>[key,m=>m.manufacturerSpecs?.[key]])
   ];
   function showStats(){
     const host=$('#spec-panel');
@@ -465,6 +507,7 @@
     unitLabel.append(units);
     heading.append(make('h2','','Specs'),unitLabel);
     host.replaceChildren(heading);
+    const paddles=selected.map(entry);
     const table=make('table','spec-table');const head=table.createTHead().insertRow();
     const header=make('th','','Measurement');header.scope='col';head.append(header);
     selected.forEach(id=>{
@@ -472,40 +515,33 @@
       const th=make('th','',label);th.scope='col';th.title=entry(id).name;head.append(th);
     });
     const tbody=table.createTBody();
-    const hasModeledDimensions=selected.some(id=>entry(id).modeledDimensions);
-    const rows=measurements.slice();
-    if(selected.some(id=>entry(id).balancePointMm!=null))rows.push(['Balance point','balancePointMm','mm']);
-    for(const [label,key,unit] of rows){
-      const dimension=key==='length'||key==='width';
-      const row=tbody.insertRow(),name=make('th','',dimension&&hasModeledDimensions?label+' (viewer scale)':label);name.scope='row';row.append(name);
-      for(const id of selected){
-        const value=entry(id)[key];
-        row.insertCell().textContent=key==='weight'?weightLabel(value):key==='core'?coreLabel(value):lengthLabel(value,unit);
-      }
-    }
-    const extraSpecs=selected.map(id=>entry(id).manufacturerSpecs||{});
-    const specLabels=new Set(extraSpecs.flatMap(specs=>Object.keys(specs)));
-    for(const label of specLabels){
+    for(const [label,format] of measurements){
       const row=tbody.insertRow(),name=make('th','',label);
       name.scope='row';
       row.append(name);
-      for(const specs of extraSpecs)row.insertCell().textContent=specs[label]??'Unpublished';
-    }
-    const sources=make('div','spec-links');
-    for(const id of selected){
-      const m=entry(id);
-      if(m.source){
-        const sameBrand=selected.length===2&&entry(selected[0]).brand===entry(selected[1]).brand;
-        const specs=link((sameBrand?short(id)+' specs':m.sourceLabel||m.brand+' specs')+' ↗',m.source);
-        if(m.weightAttribution)specs.title=m.weightAttribution;
-        sources.append(specs);
+      if(label.endsWith(' material'))row.className='material-row';
+      for(const m of paddles){
+        const value=format(m),cell=row.insertCell();
+        if(value==null||value===''){
+          cell.textContent='—';cell.className='missing';cell.setAttribute('aria-label','Not listed');
+        }else{
+          cell.textContent=value;
+          if(m.modeledDimensions&&(label==='Length'||label==='Width'))cell.append(make('small','modeled','Modeled'));
+        }
       }
     }
-    host.append(table,make('p','measurement-note','Butt to band measures the modeled grip on the paddle’s overall scale. Brand handle lengths may use different endpoints.'),sources);
-    if(selected.length===2){
-      const a=entry(selected[0]),b=entry(selected[1]);
+    const sources=make('div','spec-links');
+    const sameBrand=selected.length===2&&entry(selected[0]).brand===entry(selected[1]).brand;
+    for(const m of paddles){
+      if(m.manufacturerUrl)sources.append(link((sameBrand?m.shortName:m.brand)+' product page ↗',m.manufacturerUrl));
+    }
+    host.append(table);
+    if(sources.childElementCount)host.append(sources);
+    if(paddles.length===2&&paddles.every(m=>m.length&&m.width&&m.core)){
+      const [a,b]=paddles;
       const diff=(value,unit,more,less)=>{const n=Math.abs(value);return Number(lengthValue(n,unit))?lengthLabel(n,unit)+' '+(value>0?more:less):null;};
-      const values=[diff(b.length-a.length,'in','longer','shorter'),diff(b.width-a.width,'in','wider','narrower')].filter(Boolean);
+      const ranged=a.widthMin||b.widthMin;
+      const values=[diff(b.length-a.length,'in','longer','shorter'),diff(b.width-a.width,'in',ranged?'wider at the widest point':'wider',ranged?'narrower at the widest point':'narrower')].filter(Boolean);
       const coreDelta=Math.round((b.core-a.core)*1000)/1000;
       const thickness=coreDelta?coreLabel(Math.abs(coreDelta))+(coreDelta>0?' thicker':' thinner'):null;
       const first=short(selected[0]),second=short(selected[1]);
@@ -513,21 +549,11 @@
       let text;
       if(values.length)text=secondName+' is '+values.join(' and ')+' than '+firstName+'.'+(thickness?' Its core is '+thickness+'.':'');
       else if(thickness)text=secondName+' has a core '+thickness+' than '+firstName+'’s.';
-      else text=firstName+' and '+secondName+' have the same listed length, width, and core thickness.';
+      else text=firstName+' and '+secondName+' have the same length, '+(ranged?'maximum width':'width')+', and core thickness.';
       const section=make('section','shape-differences');
       const heading=make('h3','','Shape differences');
       heading.id='shape-differences-title';section.setAttribute('aria-labelledby',heading.id);
       section.append(heading,make('p','comp-delta',text));host.append(section);
-    }
-    for(const id of selected){
-      const m=entry(id);
-      if(!m.photoSource&&!m.modelNotes&&!m.specSource)continue;
-      const details=make('details');
-      details.append(make('summary','',selected.length===2?short(id)+' sources and model notes':'Sources and model notes'));
-      if(m.specSource && m.specSource!==m.source)details.append(link('Manufacturer dimension sheet',m.specSource));
-      if(m.photoSource)details.append(link('Product photograph',m.photoSource));
-      if(m.modelNotes)details.append(make('p','',m.modelNotes));
-      host.append(details);
     }
     return units;
   }
@@ -555,10 +581,10 @@
   }
   function syncFallback(){
     const host=$('#viewer-poster');host.replaceChildren();
-    const tallest=Math.max(...selected.map(id=>entry(id).length));
+    const tallest=Math.max(...selected.map(id=>renderSize(id).length));
     selected.forEach(id=>{
       const m=entry(id);if(!m.thumbnail)return;
-      const img=make('img');img.src=m.thumbnail;img.alt=m.name+' reference view';img.width=320;img.height=680;img.style.height=(m.length/tallest*100)+'%';host.append(img);
+      const img=make('img');img.src=m.thumbnail;img.alt=m.name+' reference view';img.width=320;img.height=680;img.style.height=(renderSize(id).length/tallest*100)+'%';host.append(img);
     });
   }
   function setPosition(value,resetCamera=true){
@@ -614,6 +640,7 @@
       const ids=valid(bits);
       return {page,ids:ids.length?ids:[Object.keys(catalog)[0]].filter(Boolean),layout:bits[2]};
     }
+    if(page==='home')return {page,ids:valid(bits.slice(0,1))};
     if(page==='catalog')return {page,ids:bits[0]==='add'?valid(bits.slice(1,2)):[]};
     if(page==='compare')return {page,ids:[]};
     return {page:'home',ids:[]};
@@ -623,7 +650,6 @@
     if(comparePicker)page='catalog';
     if(page==='viewer'&&!ids.length)page='catalog';
     if(page!=='viewer'&&viewerIsFullscreen())exitViewerFullscreen().catch(syncFullscreen);
-    const prior=memory.screen;
     rememberList(true);
     activeList=null;
     let listState=null;
@@ -653,8 +679,7 @@
       shuffleMatchups();
       title.replaceChildren(make('span','','Compare '),make('span','','paddles '),make('em','','in 3D.'));
       homeStage.append(canvas);canvas.setAttribute('role','img');canvas.removeAttribute('tabindex');
-      canvas.setAttribute('aria-label','Animated 3D pickleball toss on the featured paddle');
-      if(!heroId||prior!=='home'){showNextHero();syncPlay();}
+      showNextHero(ids[0]);syncPlay();
       observe(homeStage);
     }else{
       retained=ids.slice(0,1);
@@ -708,7 +733,7 @@
   $('#copy-paddle-link').addEventListener('click',async()=>{
     const [id]=selected;
     if(selected.length!==1)return;
-    const url=new URL(paddlePath(id),'https://a3dpv.github.io/').href;
+    const url=addressFor('viewer',[id]).href;
     try {
       await navigator.clipboard.writeText(url);
       if(memory.screen==='viewer'&&selected.length===1&&selected[0]===id){
@@ -740,7 +765,7 @@
 
   play.addEventListener('click',()=>playState(!memory.paused));
   scrub.addEventListener('input',()=>{
-    studioSeconds=CYCLE*Number(scrub.value)/1000;
+    heroElapsed=heroHoldMs*Number(scrub.value)/1000;
     schedule();
   });
   syncTheme();
@@ -850,13 +875,16 @@
     appendSVG('path',{d:'M16 '+(h-18)+'v5h'+lengthPx+'v-5'});
     appendSVG('text',{x:16+lengthPx/2,y:h-22,'text-anchor':'middle',class:'scale-text'},lengthLabel(metres*1000,'mm'));
     if(selected.length!==1||!['front','edge'].includes(inspect.angle))return;
-    const current=entry(selected[0]),physicalHeight=current.length*.0254,halfWidth=current.width*.0254/2;
+    const current=entry(selected[0]);
+    if(!current.length||!current.width)return;
+    const physicalHeight=current.length*.0254,halfWidth=current.width*.0254/2;
     if(inspect.angle==='front'){
       const top=screen([0,physicalHeight,0]),bas=screen([0,0,0]),left=screen([-halfWidth,physicalHeight*.8,0]),right=screen([halfWidth,physicalHeight*.8,0]);
-      ruler([left[0],top[1]-9],[right[0],top[1]-9],lengthLabel(current.width,'in'),'horizontal');
+      const suffix=current.modeledDimensions?' (modeled)':'';
+      ruler([left[0],top[1]-9],[right[0],top[1]-9],widthLabel(current)+suffix,'horizontal');
       const x=left[0]-12;
-      if(x>63)ruler([x,top[1]],[x,bas[1]],lengthLabel(current.length,'in'),'vertical');
-    }else{
+      if(x>63)ruler([x,top[1]],[x,bas[1]],lengthLabel(current.length,'in')+suffix,'vertical');
+    }else if(current.core){
       const a=screen([0,physicalHeight,-current.core/2000]),b=screen([0,physicalHeight,current.core/2000]);
       ruler([a[0],a[1]-9],[b[0],b[1]-9],coreLabel(current.core)+' core','horizontal');
     }
@@ -897,11 +925,10 @@
       const mix=progress*progress*(3-2*progress);
       if(memory.dead||studioFallback)drawPhotos(mix);
       else {
-        studioSeconds=(studioSeconds??CYCLE*.60)+delta/1000;
-        const core=entry(heroId).core;
-        const thickness=fading?core+(entry(incomingHero.id).core-core)*mix:core;
+        const poses=[shots.pose(fading?1:heroElapsed/heroHoldMs,renderSize(heroId).core,shotIndex)];
+        if(fading)poses.push(shots.pose(0,renderSize(incomingHero.id).core,(shotIndex+1)%shots.names.length));
         canvas.hidden=false;
-        scene.render({studio:true,pose:studioPose(studioSeconds,thickness),heroId,
+        scene.render({studio:true,poses,heroId,
           heroNextId:fading?incomingHero.id:null,heroMix:mix,preloadId:incomingHero?.id,
           studioBallId,inspect,dark:appearanceIsDark()});
         poster.hidden=true;
@@ -956,7 +983,7 @@
     if(memory.dead)return;
     const isCurrent=()=>request===viewerRequest&&memory.screen==='viewer';
     try {
-      await Promise.all([loadScript('js/engine.js?v=court'),...ids.map(loadModel)]);
+      await Promise.all([loadScript('js/engine.js?v=impact'),...ids.map(loadModel)]);
       if(!isCurrent())return;
       const renderer=ensureScene();
       await Promise.all(ids.map(id=>renderer.preloadModel(id)));

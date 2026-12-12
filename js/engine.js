@@ -124,57 +124,10 @@ const M = {
     return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-V.dot(eye,x),-V.dot(eye,y),-V.dot(eye,z),1];
   }
 };
-const BALL_SCALE=.9, RAD=Math.PI/180, R=.037*BALL_SCALE, CYCLE=1.82, RELEASE=.285, LIFT=.146;
-const CONTACT_Y=.287, FLEX_RADIUS=.038, FLEX_DEPTH=.004, FLEX_TIME=.15;
+const BALL_SCALE=.9, RAD=Math.PI/180, BALL_RADIUS=.037, R=BALL_RADIUS*BALL_SCALE;
+const BALL_SQUEEZE=.09, BALL_CAP=.19, BALL_INDENT=BALL_SQUEEZE+BALL_CAP;
+const CONTACT_Y=.287, FLEX_RADIUS=.052, FLEX_DEPTH=.0055;
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
-const mod1=t=>((t%1)+1)%1;
-const phaseKeys=[
-  // phase, wrist pitch (deg), height, fore/aft travel, roll (deg)
-  [0,-1.8,.069,-.007,-2.0],
-  [.100,-9.2,.052,-.016,-3.4],
-  [.185,-5.1,.059,-.012,-1.7],
-  [RELEASE,9.0,.082,.004,2.6],
-  [.395,14.8,.089,.013,4.0],
-  [.61,7.7,.079,.006,1.4],
-  [.82,3.4,.076,.000,-.5]
-];
-function wrist(phase,col){
-  const p=mod1(phase),n=phaseKeys.length;
-  let i=n-1;while(i>0 && phaseKeys[i][0]>p)i--;
-  const key=idx=>phaseKeys[(idx+n)%n];
-  function tick(idx){return key(idx)[0]+Math.floor(idx/n);}
-  const p0=tick(i),p1=tick(i+1),u=(p-p0)/(p1-p0),u2=u*u,u3=u2*u;
-  const a=key(i)[col],b=key(i+1)[col];
-  const da=(b-key(i-1)[col])/(tick(i+1)-tick(i-1));
-  const db=(key(i+2)[col]-a)/(tick(i+2)-tick(i));
-  return (2*u3-3*u2+1)*a+(u3-2*u2+u)*da*(p1-p0)+(-2*u3+3*u2)*b+(u3-u2)*db*(p1-p0);
-}
-function paddlePose(phase) {
-  const turn=(31+2.3*Math.sin(2*Math.PI*phase-.22))*RAD;
-  const s=Math.sin(turn),c=Math.cos(turn);
-  const base=M.axes([s,0,c],[c,0,-s],[0,1,0]);
-  return M.chain(M.translate(-.145+wrist(phase,3),.028+wrist(phase,2),.070),base,M.rx(wrist(phase,1)*RAD),M.ry(wrist(phase,4)*RAD),M.translate(0,-.058,0));
-}
-function studioPose(seconds,coreThicknessMM=14){
-  const p=mod1(seconds/CYCLE),paddle=paddlePose(p);
-  const impactTime=p*CYCLE;
-  const flex=impactTime<FLEX_TIME?FLEX_DEPTH*Math.sin(Math.PI*impactTime/FLEX_TIME)**2:0;
-  const contact=[0,CONTACT_Y,coreThicknessMM*.0005+R];
-  let centre;
-  if(p<=RELEASE){
-    centre=M.point(paddle,[contact[0],contact[1],contact[2]-flex]);
-  }else{
-    const u=(p-RELEASE)/(1-RELEASE);
-    centre=V.lerp(M.point(paddlePose(RELEASE),contact),M.point(paddlePose(0),contact),u);
-    centre[1]+=4*LIFT*u*(1-u);
-  }
-  // The ball slows as it settles, takes spin from the flick, and maintains
-  // constant angular speed in free flight. Each cycle makes one full turn.
-  const freeRate=1/(1-.5*RELEASE);
-  const turns=freeRate*(p<=RELEASE?.5*p+RELEASE*Math.sin(2*Math.PI*p/RELEASE)/(4*Math.PI):p-.5*RELEASE);
-  const ball=M.chain(M.translate(...centre),M.ry(-.55),M.rx(Math.PI*2*turns+.28),M.rz(.27),M.scale(BALL_SCALE));
-  return {p,paddle,ball,centre,flex};
-}
 function decodeBytes(s){
   const raw=atob(s),out=new Uint8Array(raw.length);
   for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
@@ -191,31 +144,70 @@ function compileGL(gl,vs,fs){
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
   return p;
 }
-// Subdivide large face triangles so the contact patch can bend independently.
+// Cut only the contact patch into a shared 5.2 mm grid. Fixed split planes
+// line up across triangles, even on models made of long, narrow face strips.
 function contactMesh(vertices,indices){
-  const result=Array.from(vertices), triangles=[], center=CONTACT_Y, radius=FLEX_RADIUS;
-  const midpoint=(a,b)=>{
-    const index=result.length/8;
-    for(let j=0;j<8;j++)result.push((result[a*8+j]+result[b*8+j])*.5);
-    return index;
-  };
-  function split(a,b,c,level){
-    const x=[result[a*8],result[b*8],result[c*8]], y=[result[a*8+1],result[b*8+1],result[c*8+1]];
-    if(!level||Math.min(...x)>radius||Math.max(...x)<-radius||Math.min(...y)>center+radius||Math.max(...y)<center-radius){
-      triangles.push(a,b,c);return;
-    }
-    const ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a);
-    split(a,ab,ca,level-1);split(ab,b,bc,level-1);
-    split(ca,bc,c,level-1);split(ab,bc,ca,level-1);
+  const data=Array.from(vertices),triangles=[];
+  const radius=FLEX_RADIUS,steps=10,step=radius/steps;
+  function emit(poly){
+    for(let i=2;i<poly.length;i++)triangles.push(poly[0],poly[i-1],poly[i]);
   }
-  for(let i=0;i<indices.length;i+=3)split(indices[i],indices[i+1],indices[i+2],5);
-  return [new Float32Array(result),new Uint32Array(triangles)];
+  function slice(poly,axis){
+    const origin=axis===0?0:CONTACT_Y;
+    let min=Infinity,max=-Infinity;
+    for(const i of poly){
+      const value=data[i*8+axis];
+      min=Math.min(min,value);max=Math.max(max,value);
+    }
+    if(min>=origin+radius||max<=origin-radius){emit(poly);return;}
+    const next=axis===0?emit:part=>slice(part,0);
+    for(let k=Math.max(-steps,Math.floor((min-origin)/step)+1);k<=steps;k++){
+      const cut=origin+k*step;
+      if(cut>=max)break;
+      const low=[],high=[];
+      let a=poly[poly.length-1],da=data[8*a+axis]-cut;
+      for(const b of poly){
+        const db=data[8*b+axis]-cut;
+        if(da*db<0){
+          const idx=data.length/8,t=da/(da-db);
+          for(let j=0;j<8;j++)data.push(data[a*8+j]*(1-t)+data[b*8+j]*t);
+          low.push(idx);high.push(idx);
+        }
+        if(db<=0)low.push(b);
+        if(db>=0)high.push(b);
+        a=b;da=db;
+      }
+      if(k===-steps)emit(low);else next(low);
+      poly=high;
+    }
+    if(max>origin+radius)emit(poly);else next(poly);
+  }
+  for(let i=0;i<indices.length;i+=3){
+    const a=indices[i],b=indices[i+1],c=indices[i+2];
+    if(Math.min(data[a*8],data[b*8],data[c*8])>=radius||Math.max(data[a*8],data[b*8],data[c*8])<=-radius)triangles.push(a,b,c);
+    else slice([a,b,c],1);
+  }
+  return [new Float32Array(data),new Uint32Array(triangles)];
 }
 const flexShader=`
 uniform float uFlex;
-vec3 flexPoint(vec3 p){
+uniform vec4 uImpact;
+vec3 flexPoint(vec3 p,inout vec3 normal){
+  if(uImpact.w>0.){
+    // The near hemisphere yields more than the far one. Use the local
+    // derivative for the lighting on the shell and inside each hole.
+    vec3 axis=uImpact.xyz;
+    float h=dot(p,axis), cap=max(0.,-h/${BALL_RADIUS});
+    float radial=1.+.05*uImpact.w, axial=1.-${BALL_SQUEEZE}*uImpact.w;
+    float flatten=${BALL_CAP}*uImpact.w*cap*cap;
+    float slope=axial-3.*flatten;
+    normal=slope*normal+(radial-slope)*dot(axis,normal)*axis;
+    return p*radial+axis*h*(axial-flatten-radial);
+  }
+  if(uFlex==0.)return p;
   vec2 d=p.xy-vec2(0.,${CONTACT_Y});
   float falloff=max(0.,1.-dot(d,d)/(${FLEX_RADIUS}*${FLEX_RADIUS}));
+  normal.xy-=4.*uFlex*falloff*d/(${FLEX_RADIUS}*${FLEX_RADIUS});
   return p-vec3(0.,0.,uFlex*falloff*falloff);
 }
 `;
@@ -230,11 +222,8 @@ out vec2 vUV;
 out vec4 vShadow;
 ${flexShader}
 void main(){
-  vec3 p=flexPoint(aP);
-  vec2 offset=aP.xy-vec2(0.,${CONTACT_Y});
-  float radius2=${FLEX_RADIUS}*${FLEX_RADIUS};
-  float t=max(0.,1.-dot(offset,offset)/radius2);
-  vec3 n=aN-vec3(4.*uFlex*t*offset/radius2,0.);
+  vec3 n=aN;
+  vec3 p=flexPoint(aP,n);
   vec4 world=uModel*vec4(p,1.0);vP=world.xyz;vN=mat3(uModel)*n;vUV=aUV;
   vShadow=uLamp*world;gl_Position=uVP*world;
 }`;
@@ -346,7 +335,10 @@ const depthVertex=String.raw`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP;uniform mat4 uVP,uModel;
 ${flexShader}
-void main(){gl_Position=uVP*uModel*vec4(flexPoint(aP),1.0);}`;
+void main(){
+  vec3 unused=vec3(0.);
+  gl_Position=uVP*uModel*vec4(flexPoint(aP,unused),1.0);
+}`;
 const depthFragment=String.raw`#version 300 es
 precision highp float;void main(){}`;
 const layerVertex=`#version 300 es
@@ -397,14 +389,94 @@ void main(){
   }
   color=vec4(combined.rgb/max(.000001,combined.a),combined.a);
 }`;
+// A thin tapered ribbon in the same depth buffer as the paddle. Reuse one
+// program, with just three points from the current ball flight per frame.
+const trailVertex=`#version 300 es
+precision highp float;
+uniform mat4 vp;
+uniform vec3 head,mid,tail;
+out vec2 coord;
+void main(){
+  float t=float(gl_VertexID/2)/12.;
+  float side=float(gl_VertexID%2)*2.-1.;
+  vec3 ctrl=2.*mid-.5*(head+tail);
+  vec3 l=mix(head,ctrl,t),r=mix(ctrl,tail,t);
+  vec3 wing=normalize(cross(vec3(0.,.315,1.),r-l));
+  gl_Position=vp*vec4(mix(l,r,t)+wing*side*.018*(1.-.93*t),1.);
+  coord=vec2(t,side);
+}`;
+const trailFragment=`#version 300 es
+precision highp float;
+in vec2 coord;
+out vec4 color;
+void main(){
+  float inner=1.-smoothstep(.02,.17,abs(coord.y));
+  float alpha=(1.-coord.x)*(.23*(1.-coord.y*coord.y)+.53*inner);
+  color=vec4(.91,1.,.42,alpha*smoothstep(.15,.34,coord.x));
+}`;
+// Some legacy guard lips sample the background of the cutout. For solid
+// rims with bleed through the full lip, match a clean section in sRGB.
+// The printed sidewall, logos, face maps and mesh stay untouched.
+const matchedRims={
+  'vsol-tour-bloom':0x201f20, 'rpm-friction-pro':0x151517, 'cannon-original':0x252327,
+  'loco-original-hyb':0x205ba9, 'q2-w':0x111115, 'pressure-x-8e-h':0x262629,
+  'owl-cxe':0x333335, 'inferno-pro4':0x60adcf, 'spartus-p1-standard':0x171722,
+  'enhance-turbo-hybrid':0x7c9c86, 'enhance-turbo-armor-widebody':0x1b1b1e, 'aura-base-hyb':0x292b2b,
+  'p1-hybrid':0x16161a, 'pressure-x-8m-h':0x1a1b1d, 'gx2-power-hybrid':0x1b1b1c,
+  'prism-flash16':0x1e1d1e, 'genesis-4':0xd5e3f0, 'vatic-pro-v-sol-pro-bloom':0x19191c,
+  'head-project-flex-2026':0x2a2728, 'luzz-inferno2-m3-tama':0xd72a44
+};
+const insetRims=new Set([
+  'pegasus-jelly2', 'cmd-wb', 'vatic-pro-v-sol-pro-flash', '11six24-vapor-jelly-bean-2',
+  'hurache-jb2', 'zen-splus', 'loco-original-e', 'glider26',
+  'loco-original-s', 'j6cr-original', 'draco-op-h', 'joola-perseus-power-fx',
+  'honolulu-j2fc-plus', 'diadem-hush', 'draco-e', 'aireo-cyclone-h',
+  'draco-h', 'enhance-duo-elongated', 'gherkin-draco-op-elongated'
+]);
+// Multicolor lips keep their own artwork. Pull only the outer bevel's
+// samples about 1.4 mm into the photo, tapering off at the flat of the lip.
+// The back photograph uses mirrored U and both images run top to bottom.
+function cleanGuardLip(id,part,v){
+  const side=part.name==='Guard front return'?1:part.name==='Guard back return'?-1:0;
+  if(!side)return;
+  const tint=matchedRims[id];
+  if(tint)return [16,8,0].map(shift=>(((tint>>shift)&255)/255)**2.2);
+  if(!insetRims.has(id))return;
+  let width=0,height=0;
+  for(let i=0;i<v.length;i+=8){
+    width=Math.max(width,2*Math.abs(v[i]));
+    height=Math.max(height,v[i+1]);
+  }
+  for(let i=0;i<v.length;i+=8){
+    const nx=v[i+3],ny=v[i+4],nz=Math.abs(v[i+5]);
+    if(v[i]*nx+(v[i+1]-.68*height)*ny<=0)continue;
+    const inset=.00138*Math.min(1,(1-nz)*22)/Math.max(1e-6,Math.hypot(nx,ny));
+    v[i+6]-=side*nx*inset/width;
+    v[i+7]+=ny*inset/height;
+  }
+}
 function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:false,preserveDrawingBuffer:true,powerPreference:'low-power'});
   if(!gl)throw Error('WebGL 2 unavailable.');
   const main=compileGL(gl,vertexSource,fragmentSource),shadow=compileGL(gl,depthVertex,depthFragment);
   const composite=compileGL(gl,layerVertex,layerFragment);
   const loc=(p,names)=>Object.fromEntries(names.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));
-  const u=loc(main,'uFlex uModel uVP uLamp uColor uEye uLight uBall uHead uGrip uRough uMetal uHasTex uShadowOn uShadowSize uFloor uDark uDecal uInner uWrap uGuard uTex uDepth uHasMetalRough uMetalRoughTex uPbr');
-  const d=loc(shadow,'uFlex uModel uVP');
+  const u=loc(main,'uImpact uFlex uModel uVP uLamp uColor uEye uLight uBall uHead uGrip uRough uMetal uHasTex uShadowOn uShadowSize uFloor uDark uDecal uInner uWrap uGuard uTex uDepth uHasMetalRough uMetalRoughTex uPbr');
+  const d=loc(shadow,'uImpact uFlex uModel uVP');
+  let trail;
+  function drawTrail(vp,points){
+    if(!trail){
+      const program=compileGL(gl,trailVertex,trailFragment);
+      trail={program,...loc(program,'vp head mid tail')};
+    }
+    gl.bindVertexArray(null);gl.useProgram(trail.program);
+    gl.uniformMatrix4fv(trail.vp,false,vp);
+    gl.uniform3fv(trail.head,points[0]);gl.uniform3fv(trail.mid,points[1]);gl.uniform3fv(trail.tail,points[2]);
+    gl.depthMask(false);gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,26);
+    gl.disable(gl.BLEND);gl.depthMask(true);
+  }
   const blend=loc(composite,'uA uB uZA uZB uSecond uOverlay uOutlines uDark uDpr uStudioFade');
   function geometry(vertices,indices){
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -463,15 +535,19 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
         }else vert=new Float32Array(raw.buffer);
         const idx=new Uint16Array(decodeBytes(m.i).buffer);
         if(!vert.length||vert.length%8||!idx.length||m.tex>=model.textures.length)throw Error('Incomplete paddle geometry or material.');
+        const rimColor=cleanGuardLip(id,m,vert);
         if(meshScale&&m.group!=='ball')scalePaddleVertices(vert,meshScale);
         if(m.metalRoughTex!=null){
           if(!Number.isInteger(m.metalRoughTex)||!model.textures[m.metalRoughTex])throw Error('Invalid metallic-roughness texture.');
           materialMaps.add(m.metalRoughTex);
         }
-        // Blade faces use a positive local Z normal. Guards, grip and ball stay rigid.
+        // Only the blade's front flexes. The ball has its own deformation.
         const flexFace=m.group!=='ball'&&!m.guardSurface&&vert[5]>.95&&vert[2]>0&&
           vert.every((value,i)=>i%8!==5||value>.95);
-        const part={...geometry(...(flexFace?contactMesh(vert,idx):[vert,idx])),flexFace,color:m.color,rough:m.rough,metal:m.metal,texture:model.textures[m.tex],metalRoughTexture:model.textures[m.metalRoughTex],pbr:!!m.pbr||m.metalRoughTex!=null,decal:!!m.decal,interior:m.interior,wrap:m.name.startsWith('Flattened'),guard:!!m.guardSurface};
+        const part={...geometry(...(flexFace?contactMesh(vert,idx):[vert,idx])),flexFace,
+          color:rimColor||m.color,rough:m.rough,metal:m.metal,texture:rimColor?null:model.textures[m.tex],
+          metalRoughTexture:model.textures[m.metalRoughTex],pbr:!!m.pbr||m.metalRoughTex!=null,
+          decal:!!m.decal,interior:m.interior,wrap:m.name.startsWith('Flattened'),guard:!!m.guardSurface};
         if(m.group==='ball'){model.ballParts.push(part);continue;}
         model.parts.push(part);
         for(let i=0;i<vert.length;i+=8){
@@ -588,7 +664,7 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
     gl.depthMask(true);gl.disable(gl.BLEND);
   }
   function render(options){
-    const {studio,pose,inspect,dark}=options;
+    const {studio,inspect,dark}=options;
     const ids=studio?[options.heroId,options.heroNextId].filter(Boolean):(options.selected||options.ids||[]);
     const objects=ids.map(getModel).filter(Boolean).slice(0,2);
     if(!objects.length)objects.push(getModel(firstId));
@@ -600,9 +676,9 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
     const matrices=[];
     let eye,vp,spanY;
     if(studio){
-      objects.forEach(()=>matrices.push(pose.paddle));
-      const center=[.006,.163,-.014];eye=[.016,.918,1.12];
-      const width=Math.max(.47,.382*aspect);spanY=width/aspect;
+      objects.forEach((_,i)=>matrices.push(options.poses[i].paddle));
+      const center=[0,.222,0];eye=[0,.647,1.35];
+      const width=Math.max(.55,.453*aspect);spanY=width/aspect;
       vp=M.mul(M.ortho(width,spanY),M.view(eye,center));
     }else{
       const {pitch,yaw,zoom,panX,panY}=inspect;
@@ -629,14 +705,17 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
     if(layered)prepareLayers();
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.depthMask(true);
     objects.forEach((model,i)=>{
+    const pose=options.poses?.[i];
     if(shadowOK&&studio){
       gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,shadowSize,shadowSize);
       gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.BLEND);gl.useProgram(shadow);
       gl.uniformMatrix4fv(d.uVP,false,lightVP);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.1,2.0);
       for(const [parts,transform] of [[model.parts,matrices[i]],[ballParts,pose.ball]]){
+        if(parts===ballParts&&pose.impact)gl.uniform4fv(d.uImpact,pose.impact);
         gl.uniformMatrix4fv(d.uModel,false,transform);for(const part of parts)if(!part.decal){gl.uniform1f(d.uFlex,part.flexFace?pose.flex:0);draw(part);}
       }
+      if(pose.impact)gl.uniform4f(d.uImpact,0,0,0,0);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER,layered?layers[i].fb:null);gl.viewport(0,0,canvas.width,canvas.height);
@@ -656,7 +735,12 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
     }
     gl.uniform1f(u.uFloor,0);
     drawObject(model.parts,matrices[i],studio?pose.flex:0);
-    if(studio)drawObject(ballParts,pose.ball);
+    if(studio){
+      if(pose.impact)gl.uniform4fv(u.uImpact,pose.impact);
+      drawObject(ballParts,pose.ball);
+      if(pose.impact)gl.uniform4f(u.uImpact,0,0,0,0);
+      if(pose.trace)drawTrail(vp,pose.trace);
+    }
     });
     if(layered){
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(composite);gl.bindVertexArray(null);

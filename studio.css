@@ -160,6 +160,17 @@ button, a { touch-action:manipulation }
 }
 .home-stage { position:absolute; inset:0 1% 7% 10%; pointer-events:none }
 .home-stage canvas { filter:drop-shadow(6px 15px 14px rgb(0 10 31 / .19)) }
+.shot-strip {
+  position:absolute; z-index:2; top:3%; right:6.5%; color:white;
+  display:flex; align-items:center; gap:12px; text-shadow:0 1px 4px #04183885;
+  font:500 13px/1.2 var(--mono); text-transform:uppercase; letter-spacing:.055em;
+}
+#shot-picker { display:flex; align-items:center }
+#shot-picker button { width:31px; height:40px; padding:0 3px; transform:skewX(-20deg) }
+#shot-picker button::before { content:""; width:100%; height:6px; background:#ffffff70; box-shadow:0 1px 5px #10285726 }
+#shot-picker button:hover::before { background:white }
+#shot-picker button[aria-pressed=true]::before { background:var(--lime) }
+#shot-picker button:focus-visible { outline-color:var(--lime) }
 .scene-caption {
   position:absolute;
   inset:auto 6.5% 6% 11%;
@@ -429,19 +440,19 @@ input::placeholder { color:var(--muted); opacity:1 }
 .spec-heading h2 { font:400 29px/1 var(--display); text-transform:uppercase; letter-spacing:0; transform:skewX(-6deg); padding-left:2px }
 .spec-heading select { font-size:13px; min-height:38px; padding:0 6px }
 .spec-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; margin-top:13px }
-.spec-table th, .spec-table td { text-align:right; padding:11px 0 11px 7px; line-height:1.3; border-bottom:1px solid var(--rule) }
+.spec-table th, .spec-table td { text-align:right; padding:8px 0 8px 7px; line-height:1.3; border-bottom:1px solid var(--rule); overflow-wrap:anywhere }
 .spec-table th { font-weight:620 }
 .spec-table th:first-child { color:var(--muted); text-align:left; font-weight:470; padding-left:0; width:47% }
 .spec-table td { font:500 13px/1.36 var(--mono) }
+.spec-table .material-row td { font-family:var(--font); font-weight:540; text-wrap:balance }
+.spec-table td.missing { color:var(--muted) }
 .spec-table thead { font-size:13px; vertical-align:bottom }
 .comparing .spec-table th:first-child { width:35% }
 .comparing .spec-table thead th:nth-child(2) { border-bottom:2px solid var(--blue) }
 .comparing .spec-table thead th:nth-child(3) { border-bottom:2px solid var(--red) }
-.measurement-note, .aside details p { margin:12px 0; font-size:13px; color:var(--muted) }
-.spec-links { justify-content:flex-start; gap:0 16px; margin-bottom:12px }
+.spec-table .modeled { display:block; font:500 12px/1.4 var(--font); color:var(--muted) }
+.spec-links { justify-content:flex-start; gap:0 16px; margin:8px 0 12px }
 .aside a { font-size:14px; min-height:36px; display:inline-flex; align-items:center; margin-right:6px; font-weight:590 }
-.aside details { border-top:1px solid var(--rule) }
-.aside summary { min-height:44px; padding:11px 0; font-size:14px; font-weight:590 }
 .shape-differences { margin:12px 0 20px; padding-left:14px; border-left:3px solid var(--accent); font-size:15px }
 .shape-differences h3 { font-size:17px; margin-bottom:7px; letter-spacing:-.02em }
 .footer { display:flex; min-height:78px; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-top:1px solid var(--rule); color:var(--muted); font-size:14px }
@@ -546,7 +557,10 @@ input::placeholder { color:var(--muted); opacity:1 }
   #next { min-height:47px; font-size:16px; padding:0 17px; margin-top:19px; gap:20px }
   .studio-figure { margin:-18px 0 0; height:clamp(320px,79vw,470px); clip-path:polygon(0 12%,100% 0,100% 100%,0 100%); background-position:50% 70% }
   .studio-figure::before { clip-path:polygon(0 12%,100% 0,100% 1.7%,0 13.7%) }
-  .home-stage { inset:3% 0 14% }
+  .home-stage { inset:9% 0 15% }
+  .shot-strip { top:9%; right:var(--gutter); font-size:11px; gap:7px }
+  #shot-picker button { width:26px; height:34px; padding:0 2px }
+  #shot-picker button::before { height:4px }
   .scene-caption { inset:auto var(--gutter) 5%; gap:8px }
   .caption-model span { font-size:10px; margin-top:3px }
   #inspect-featured { padding:9px 12px; max-width:calc(100% - 104px) }
