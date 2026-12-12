@@ -92,6 +92,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://franklinsports.com/whip"
   },
   "selkirk": {
+    "modelVersion": 2,
     "name": "Selkirk LUXX Control Air Epic with InfiniGrit",
     "shortName": "LUXX Control Air Epic",
     "brand": "Selkirk",
@@ -114,6 +115,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.selkirk.com/products/luxx-control-air-with-infinigrit"
   },
   "pegasus": {
+    "modelVersion": 2,
     "name": "11SIX24 Pegasus Power 2",
     "shortName": "Pegasus Power 2",
     "brand": "11SIX24",
@@ -136,6 +138,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://11six24.com/products/pegasus-power-2"
   },
   "spitfire-w": {
+    "modelVersion": 2,
     "name": "Spartus Spitfire Widebody",
     "shortName": "Spitfire Widebody",
     "brand": "Spartus",
@@ -159,6 +162,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://gospartus.com/products/spitfire-standard"
   },
   "flash-ft": {
+    "modelVersion": 2,
     "name": "Vatic Pro V-Sol Tour Flash FT",
     "shortName": "V-Sol Tour Flash FT",
     "brand": "Vatic Pro",
@@ -178,6 +182,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://vaticpro.com/products/v-sol-tour?variant=62907913502879"
   },
   "coral-w": {
+    "modelVersion": 2,
     "name": "Six Zero Coral Pro Widebody",
     "shortName": "Coral Pro Widebody",
     "brand": "Six Zero",
@@ -205,6 +210,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://us.sixzeropickleball.com/products/coral-pro?variant=51301320360221"
   },
   "j3cr": {
+    "modelVersion": 2,
     "name": "Honolulu Pickleball Co. J3CR Blue Grit",
     "shortName": "J3CR Blue Grit",
     "brand": "Honolulu Pickleball Co.",
@@ -228,6 +234,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://808pickle.com/products/j3cr-crystal-blue%E2%84%A2-endurance-surface%E2%84%A2"
   },
   "unmarked": {
+    "modelVersion": 2,
     "name": "MARK unMARKed 2026",
     "shortName": "unMARKed 2026",
     "brand": "MARK",
@@ -251,6 +258,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://markpickleball.com/products/unmarked-2026?variant=52215104438574"
   },
   "rush": {
+    "modelVersion": 2,
     "name": "Pickle Poppers Pop N Rush Elongated",
     "shortName": "Pop N Rush Elongated",
     "brand": "Pickle Poppers",
@@ -274,6 +282,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.pickle-poppers.com/collections/all/products/pre-orderpop-n-rush-paddleelongated"
   },
   "boomstik-st": {
+    "modelVersion": 2,
     "name": "Selkirk LABS Project Boomstik ST Elongated",
     "shortName": "LABS Project Boomstik ST Elongated",
     "brand": "Selkirk",
@@ -295,6 +304,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.selkirk.com/products/boomstik-st?variant=47250891866214"
   },
   "boomstik": {
+    "modelVersion": 2,
     "name": "Selkirk LABS Project Boomstik Elongated",
     "shortName": "LABS Project Boomstik Elongated",
     "brand": "Selkirk",
@@ -316,6 +326,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.selkirk.com/products/selkirk-labs-project-boomstik?variant=45301210120294"
   },
   "loco-hyb": {
+    "modelVersion": 2,
     "name": "Bread & Butter Loco 2 Hybrid",
     "shortName": "Loco 2 Hybrid",
     "brand": "Bread & Butter",
@@ -339,6 +350,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.bnbpickleball.com/collections/loco-2/products/loco-2-pickleball-paddle-hybrid-us"
   },
   "loco-e": {
+    "modelVersion": 2,
     "name": "Bread & Butter Loco 2 Elongated",
     "shortName": "Loco 2 Elongated",
     "brand": "Bread & Butter",
@@ -362,6 +374,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://www.bnbpickleball.com/collections/loco-2/products/loco-2-pickleball-paddle-elongated-us"
   },
   "frost": {
+    "modelVersion": 2,
     "name": "Neonic NeoGrit Frost FLX",
     "shortName": "NeoGrit Frost FLX",
     "brand": "Neonic",
@@ -383,6 +396,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://neonicpickleball.com/products/neogrit-flx-frost?variant=68298409443620"
   },
   "swift": {
+    "modelVersion": 2,
     "name": "Neonic NeoGrit Swift FLX",
     "shortName": "NeoGrit Swift FLX",
     "brand": "Neonic",
@@ -404,6 +418,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://neonicpickleball.com/products/neogrit-flx-swift?variant=68298391421220"
   },
   "coral-hyb": {
+    "modelVersion": 2,
     "name": "Six Zero Coral Pro Hybrid",
     "shortName": "Coral Pro Hybrid",
     "brand": "Six Zero",
@@ -431,6 +446,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://us.sixzeropickleball.com/products/coral-pro?variant=67746009547037"
   },
   "coral-e": {
+    "modelVersion": 2,
     "name": "Six Zero Coral Pro Elongated",
     "shortName": "Coral Pro Elongated",
     "brand": "Six Zero",
@@ -458,6 +474,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://us.sixzeropickleball.com/products/coral-pro?variant=51301320392989"
   },
   "spitfire-e": {
+    "modelVersion": 2,
     "name": "Spartus Spitfire Elongated",
     "shortName": "Spitfire Elongated",
     "brand": "Spartus",
@@ -481,6 +498,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://gospartus.com/products/spitfire-elongated"
   },
   "inferno2": {
+    "modelVersion": 2,
     "name": "LUZZ Pro 4 Inferno 2 M1 Dawn",
     "shortName": "Pro 4 Inferno 2 M1 Dawn",
     "brand": "LUZZ",
@@ -501,6 +519,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://luzzpickleball.com/products/luzz-inferno2-m1"
   },
   "cannon": {
+    "modelVersion": 2,
     "name": "LUZZ Cannon XPP M1",
     "shortName": "Cannon XPP M1",
     "brand": "LUZZ",
@@ -522,6 +541,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://luzzpickleball.com/products/luzz-cannon-xpp-m1-paddle"
   },
   "vsol-el": {
+    "modelVersion": 2,
     "name": "Vatic Pro V-Sol Tour Elongated",
     "shortName": "V-Sol Tour Elongated",
     "brand": "Vatic Pro",
@@ -541,6 +561,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://vaticpro.com/products/v-sol-tour?variant=62851120038047"
   },
   "flash": {
+    "modelVersion": 2,
     "name": "Vatic Pro V-Sol Tour Flash",
     "shortName": "V-Sol Tour Flash",
     "brand": "Vatic Pro",
@@ -560,6 +581,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://vaticpro.com/products/v-sol-tour?variant=62851119153311"
   },
   "jade": {
+    "modelVersion": 2,
     "name": "RPM Jade Elongated 16",
     "shortName": "Jade Elongated 16",
     "brand": "RPM",
@@ -583,6 +605,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://rpmpb.com/products/rpm-jade-16mm-elongated-pickleball-paddle"
   },
   "q2": {
+    "modelVersion": 2,
     "name": "RPM Q2 Elongated 16",
     "shortName": "Q2 Elongated 16",
     "brand": "RPM",
@@ -607,6 +630,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://rpmpb.com/products/rpm-q2-16mm-elongated-pickleball-paddle"
   },
   "m105": {
+    "modelVersion": 2,
     "name": "Honolulu Pickleball Co. J6CR M105 Blue Grit",
     "shortName": "J6CR M105 Blue Grit",
     "brand": "Honolulu Pickleball Co.",
@@ -630,6 +654,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://808pickle.com/collections/frontpage/products/j6cr-m-105-crystal-blue%E2%84%A2-endurance-surface%E2%84%A2-pre-order"
   },
   "j6cr": {
+    "modelVersion": 2,
     "name": "Honolulu Pickleball Co. J6CR Blue Grit",
     "shortName": "J6CR Blue Grit",
     "brand": "Honolulu Pickleball Co.",
@@ -653,6 +678,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://808pickle.com/products/j6cr-crystal-blue-endurance-surface%E2%84%A2-pre-order"
   },
   "j2cr": {
+    "modelVersion": 2,
     "name": "Honolulu Pickleball Co. J2CR Long Handle Blue Grit",
     "shortName": "J2CR Long Handle Blue Grit",
     "brand": "Honolulu Pickleball Co.",
@@ -676,6 +702,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://808pickle.com/products/j2cr-crystal-blue-endurance-surface%E2%84%A2-pre-order"
   },
   "ignite": {
+    "modelVersion": 2,
     "name": "Thrive Ignite Pro Elongated",
     "shortName": "Ignite Pro Elongated",
     "brand": "Thrive",
@@ -699,6 +726,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://thrivepb.com/products/ignite-elongated-foam-new"
   },
   "vapor": {
+    "modelVersion": 2,
     "name": "11SIX24 Vapor Power 2",
     "shortName": "Vapor Power 2",
     "brand": "11SIX24",
@@ -721,6 +749,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://11six24.com/products/vapor-power-2"
   },
   "hurache": {
+    "modelVersion": 2,
     "name": "11SIX24 Hurache-X Power 2",
     "shortName": "Hurache-X Power 2",
     "brand": "11SIX24",
@@ -743,6 +772,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://11six24.com/products/hurache-x-power-2"
   },
   "ultre": {
+    "modelVersion": 2,
     "name": "11SIX24 Ultré Power 2",
     "shortName": "Ultré Power 2",
     "brand": "11SIX24",
@@ -765,6 +795,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://11six24.com/products/ultre-power-2"
   },
   "jelly": {
+    "modelVersion": 2,
     "name": "11SIX24 Ultré Jelly Bean 2",
     "shortName": "Ultré Jelly Bean 2",
     "brand": "11SIX24",
@@ -787,6 +818,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://11six24.com/collections/frontpage/products/ultre-jelly-bean-2"
   },
   "echo-hyb": {
+    "modelVersion": 2,
     "name": "Enhance MPP Echo Hybrid",
     "shortName": "MPP Echo Hybrid",
     "brand": "Enhance",
@@ -808,6 +840,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://enhancepickleball.com/products/echo"
   },
   "echo-e": {
+    "modelVersion": 2,
     "name": "Enhance MPP Echo Elongated",
     "shortName": "MPP Echo Elongated",
     "brand": "Enhance",
@@ -829,6 +862,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://enhancepickleball.com/products/echo"
   },
   "cmd-hyb": {
+    "modelVersion": 2,
     "name": "Volair CMD HYB",
     "shortName": "CMD HYB",
     "brand": "Volair",
@@ -853,6 +887,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://volair.com/products/volair-cmd-hyb-pickleball-paddle-16mm-dylan-frazier"
   },
   "cmd-el": {
+    "modelVersion": 2,
     "name": "Volair CMD EL",
     "shortName": "CMD EL",
     "brand": "Volair",
@@ -877,6 +912,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://volair.com/products/cmd-el-pickleball-paddle-16mm"
   },
   "aura-e": {
+    "modelVersion": 2,
     "name": "Friday Aura Pro Elongated",
     "shortName": "Aura Pro Elongated",
     "brand": "Friday",
@@ -900,6 +936,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://fridaypickle.com/products/aura-pro-paddle?variant=52028672508197"
   },
   "aura-hyb": {
+    "modelVersion": 2,
     "name": "Friday Aura Pro Hybrid",
     "shortName": "Aura Pro Hybrid",
     "brand": "Friday",
@@ -2458,6 +2495,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://joola.com/products/joola-agassi-pro-v-pickleball-paddle-1?variant=47827805896918"
   },
   "head-project-flex-2026": {
+    "modelVersion": 2,
     "brand": "HEAD",
     "name": "HEAD Project FLEX 2026",
     "shortName": "Project FLEX 2026",
@@ -2496,6 +2534,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://luzzpickleball.com/products/luzz-tama-shimabukuro-inferno2-m3"
   },
   "pakle-fuse-plus-hybrid-w": {
+    "modelVersion": 2,
     "brand": "Pakle",
     "name": "Pakle FUSE+ Hybrid-W 16 mm",
     "shortName": "FUSE+ Hybrid-W",
@@ -2519,6 +2558,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://paklepickleball.com/products/fuse-hybrid-w-16mm"
   },
   "spartus-spitfire-hybrid": {
+    "modelVersion": 2,
     "brand": "Spartus",
     "name": "Spartus Spitfire Hybrid 16 mm",
     "shortName": "Spitfire Hybrid",
