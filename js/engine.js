@@ -20,6 +20,7 @@ const paddleMeshScale = new Map(Object.entries({
   "coral-original-h":[1.0066479,0.9969807],
   "coral-w":[1.0100367,1.0051133],
   "cpx-hyper-plus":[1.0026316,0.9978572],
+  "crbn-trufoam-barrage-2":[1.0031348,1],
   "crbn-trufoam-barrage-4":[1.0103584,0.9956911],
   "cyclone-e":[0.9986894,0.9951612],
   "e6-ignis":[1.0233683,1],
@@ -268,8 +269,8 @@ void main(){
     float stem=floorBlob(vP.xz,stemCentre,axis,across,vec2(.100,.035));
     vec2 bd=vP.xz-(uBall.xz+drift*uBall.y*.65);
     float ball=exp(-dot(bd,bd)/(.0007+.012*uBall.y));
-    float alpha=(.105*blade+.043*stem+.036*ball+.032*(1.0-shadowAt(vec3(0.,1.,0.))))*mix(1.,1.35,uDark);
-    if(alpha<.001)discard;color=vec4(mix(vec3(.15,.19,.22),vec3(.01,.015,.02),uDark),alpha);return;
+    float alpha=.26*blade+.13*stem+.14*ball+.18*(1.0-shadowAt(vec3(0.,1.,0.)));
+    if(alpha<.001)discard;color=vec4(.012,.035,.094,alpha);return;
   }
   vec4 sampled=vec4(1.);
   if(uHasTex>.5)sampled=texture(uTex,vUV);
@@ -361,17 +362,15 @@ precision highp float;
 in vec2 uv;
 out vec4 color;
 uniform sampler2D uA,uB,uZA,uZB;
-uniform vec2 uPixel;
 uniform float uSecond,uOverlay,uDark,uDpr,uStudioFade;
 uniform vec2 uOutlines;
 vec4 over(vec4 top,vec4 bottom){return top+bottom*(1.-top.a);}
-float silhouette(sampler2D layer){
-  float low=1.,high=0.;
-  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
-    float a=texture(layer,uv+vec2(i,j)*uPixel).a;
-    low=min(low,a);high=max(high,a);
-  }
-  return high-low;
+// Keep a single framebuffer pixel on the *inside* of each silhouette.
+// The layer samplers clamp outside the viewport, so cropped faces get no false edge.
+float silhouette(sampler2D layer,float center){
+  float horizontal=min(textureOffset(layer,uv,ivec2(-1,0)).a,textureOffset(layer,uv,ivec2(1,0)).a);
+  float vertical=min(textureOffset(layer,uv,ivec2(0,-1)).a,textureOffset(layer,uv,ivec2(0,1)).a);
+  return max(0.,center-min(horizontal,vertical));
 }
 void main(){
   vec4 a=texture(uA,uv),b=texture(uB,uv);
@@ -381,18 +380,19 @@ void main(){
     color=vec4(mixed.rgb/max(.000001,mixed.a),mixed.a);
     return;
   }
+  float secondAlpha=b.a;
   b*=uSecond;
   bool bInFront=uOverlay>.5||texture(uZB,uv).r<=texture(uZA,uv).r;
   vec4 combined=bInFront?over(b,a):over(a,b);
   if(any(greaterThan(uOutlines,vec2(.5)))){
-    float first=uOutlines.x*silhouette(uA),second=uOutlines.y*silhouette(uB);
-    vec3 firstInk=mix(vec3(.12,.18,.22),vec3(.91,.94,.97),uDark);
-    vec3 secondInk=mix(vec3(.025,.35,.57),vec3(.45,.81,1.),uDark);
-    // A broken blue stroke leaves the continuous trace visible where edges coincide.
-    float phase=mod((gl_FragCoord.x+.73*gl_FragCoord.y)/uDpr,10.);
-    float dash=1.-smoothstep(5.7,6.5,phase);
+    float first=uOutlines.x*silhouette(uA,a.a),second=uOutlines.y*silhouette(uB,secondAlpha);
+    vec3 firstInk=mix(vec3(.0,.32,1.),vec3(.19,.60,1.),uDark);
+    vec3 secondInk=mix(vec3(.96,.045,.10),vec3(1.,.24,.28),uDark);
+    // Only alternate colors at shared pixels. Both traces remain solid everywhere else.
+    vec2 cell=floor(gl_FragCoord.xy/(4.*uDpr));
+    float phase=mod(cell.x+cell.y,2.);
+    float ink=second*(1.-first*phase);
     combined=over(vec4(firstInk*first,first),combined);
-    float ink=second*dash;
     combined=over(vec4(secondInk*ink,ink),combined);
   }
   color=vec4(combined.rgb/max(.000001,combined.a),combined.a);
@@ -405,7 +405,7 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
   const loc=(p,names)=>Object.fromEntries(names.split(' ').map(k=>[k,gl.getUniformLocation(p,k)]));
   const u=loc(main,'uFlex uModel uVP uLamp uColor uEye uLight uBall uHead uGrip uRough uMetal uHasTex uShadowOn uShadowSize uFloor uDark uDecal uInner uWrap uGuard uTex uDepth uHasMetalRough uMetalRoughTex uPbr');
   const d=loc(shadow,'uFlex uModel uVP');
-  const blend=loc(composite,'uA uB uZA uZB uPixel uSecond uOverlay uOutlines uDark uDpr uStudioFade');
+  const blend=loc(composite,'uA uB uZA uZB uSecond uOverlay uOutlines uDark uDpr uStudioFade');
   function geometry(vertices,indices){
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);
     const v=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
@@ -602,16 +602,17 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
     if(studio){
       objects.forEach(()=>matrices.push(pose.paddle));
       const center=[.006,.163,-.014];eye=[.016,.918,1.12];
-      const width=Math.max(.505,.410*aspect);spanY=width/aspect;
+      const width=Math.max(.47,.382*aspect);spanY=width/aspect;
       vp=M.mul(M.ortho(width,spanY),M.view(eye,center));
     }else{
       const {pitch,yaw,zoom,panX,panY}=inspect;
       const height=Math.max(...objects.map(m=>m.height)),pivot=M.translate(0,-height/2,0);
-      const orbit=M.chain(M.translate(panX,panY,0),M.rx(pitch),M.ry(yaw));
       eye=[0,0,1.2];
       const spread=pair&&(position==='side'||position==='edge');
       const widthNeeded=spread?objects[0].width+objects[1].width+.075:Math.max(...objects.map(m=>m.width))+.075;
-      spanY=Math.max(height+.091,widthNeeded/aspect)/zoom;
+      const frame=options.frame||{x:0,y:0,height:1,width:1};
+      spanY=Math.max(height+.074,height/frame.height,widthNeeded/(aspect*frame.width))/zoom;
+      const orbit=M.chain(M.translate(panX+frame.x*spanY,panY+frame.y*spanY,0),M.rx(pitch),M.ry(yaw));
       vp=M.mul(M.ortho(spanY*aspect,spanY),M.view(eye,[0,0,0]));
       const widths=objects.map(m=>Math.abs(Math.cos(yaw))*m.width+Math.abs(Math.sin(yaw))*m.depth);
       objects.forEach((model,i)=>{
@@ -667,7 +668,6 @@ function webglScene(canvas,assetsById,onTextureReady=()=>{},{lazy=false}={}){
         gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(location,i);
       });
       const dpr=canvas.width/Math.max(1,canvas.clientWidth),overlay=position==='overlay';
-      gl.uniform2f(blend.uPixel,1.35*dpr/canvas.width,1.35*dpr/canvas.height);
       gl.uniform1f(blend.uDpr,dpr);gl.uniform1f(blend.uDark,dark?1:0);
       gl.uniform1f(blend.uStudioFade,studio?1:0);
       gl.uniform1f(blend.uSecond,clamp(studio?(options.heroMix||0):(options.opacity??inspect?.opacity??(overlay?.55:1)),0,1));
