@@ -47,7 +47,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://franklinsports.com/parris-todd-c45-series"
   },
   "franklin-whip-dynasty-14mm": {
-    "modelVersion": 2,
+    "modelVersion": 3,
     "name": "Franklin WHIP Dynasty 14 mm",
     "shortName": "WHIP Dynasty 14 mm",
     "brand": "Franklin",
@@ -71,6 +71,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://franklinsports.com/whip"
   },
   "franklin-whip-hybrid-14mm": {
+    "modelVersion": 2,
     "name": "Franklin WHIP Hybrid 14mm",
     "shortName": "WHIP Hybrid 14mm",
     "brand": "Franklin",
