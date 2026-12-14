@@ -506,7 +506,8 @@
     });
     unitLabel.append(units);
     heading.append(make('h2','','Specs'),unitLabel);
-    host.replaceChildren(heading);
+    const note=make('p','measurement-note','We use manufacturers’ official measurements where available. The 3D outlines may differ slightly from the actual paddles.');
+    host.replaceChildren(heading,note);
     const paddles=selected.map(entry);
     const table=make('table','spec-table');const head=table.createTHead().insertRow();
     const header=make('th','','Measurement');header.scope='col';head.append(header);

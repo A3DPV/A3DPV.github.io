@@ -439,6 +439,28 @@ input::placeholder { color:var(--muted); opacity:1 }
 .spec-heading, .spec-links { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
 .spec-heading h2 { font:400 29px/1 var(--display); text-transform:uppercase; letter-spacing:0; transform:skewX(-6deg); padding-left:2px }
 .spec-heading select { font-size:13px; min-height:38px; padding:0 6px }
+.measurement-note {
+  display:flex;
+  gap:9px;
+  margin:13px 0 0;
+  padding:10px 12px;
+  border:1px solid color-mix(in srgb,var(--accent) 14%,transparent);
+  border-radius:12px;
+  background:color-mix(in srgb,var(--accent) 5%,transparent);
+  color:var(--muted);
+  font-size:13px;
+  line-height:1.45;
+  text-wrap:pretty;
+}
+.measurement-note::before {
+  content:"";
+  flex:none;
+  width:17px;
+  height:17px;
+  margin-top:1px;
+  background:var(--accent);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cg transform='rotate(-45 12 12)'%3E%3Crect x='1.5' y='7' width='21' height='10' rx='2'/%3E%3Cpath d='M6 7v4m4-4v2.5M14 7v4m4-4v2.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+}
 .spec-table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px; margin-top:13px }
 .spec-table th, .spec-table td { text-align:right; padding:8px 0 8px 7px; line-height:1.3; border-bottom:1px solid var(--rule); overflow-wrap:anywhere }
 .spec-table th { font-weight:620 }
