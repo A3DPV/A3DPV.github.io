@@ -19,7 +19,7 @@ function load(file) {
 const lastFaceRow = {
   'spitfire-w': [633, 978], 'flash-ft': [667, 1017], 'coral-w': [593, 901],
   j3cr: [670, 1067], frost: [684, 1060], swift: [705, 1051],
-  'coral-hyb': [617, 916], 'coral-e': [596, 911], 'spitfire-e': [637, 969],
+  'coral-hyb': [617, 916], 'coral-e': [596, 911], 'coral-flat-e': [1011, 1552], 'spitfire-e': [637, 969],
   inferno2: [478, 740], cannon: [1121, 1738], 'vsol-el': [681, 1015],
   flash: [688, 1022], jade: [650, 1022], q2: [680, 1027],
   m105: [647, 1009], j6cr: [696, 1075], j2cr: [756, 1167],

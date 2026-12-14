@@ -476,6 +476,32 @@ window.PADDLE_LAB_CATALOG = {
     "widthMin": 7.3,
     "manufacturerUrl": "https://us.sixzeropickleball.com/products/coral-pro?variant=51301320392989"
   },
+  "coral-flat-e": {
+    "modelVersion": 1,
+    "name": "Six Zero Coral Pro Flat Top Elongated",
+    "shortName": "Coral Pro Flat Top E",
+    "brand": "Six Zero",
+    "shape": "Elongated",
+    "core": 16,
+    "length": 16.5,
+    "width": 7.4,
+    "handle": 5.75,
+    "circumference": "4.06 in",
+    "featured": false,
+    "thumbnail": "images/coral-flat-e-front-view.webp",
+    "aliases": "6.0 6zero flattop flat-top elongated Coral Pro FTE RCPE-FT Whiteout CORPROFLAT-W 16mm",
+    "weight": "8.0 oz",
+    "handleToBandMm": 145,
+    "manufacturerSpecs": {
+      "Core material": "Tectonic Core with ProPulsion Foam",
+      "Face material": "Double Diamond Tough Raw Carbon Fiber",
+      "Swingweight": "~118",
+      "Twistweight": "6.0",
+      "USAP status": "Approved",
+      "Finish": "Whiteout"
+    },
+    "manufacturerUrl": "https://us.sixzeropickleball.com/products/coral-pro-16mm-flat-top?variant=68163180200221"
+  },
   "spitfire-e": {
     "modelVersion": 3,
     "name": "Spartus Spitfire Elongated",
