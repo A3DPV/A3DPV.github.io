@@ -847,7 +847,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://11six24.com/collections/frontpage/products/ultre-jelly-bean-2"
   },
   "echo-hyb": {
-    "modelVersion": 2,
+    "modelVersion": 3,
     "name": "Enhance MPP Echo Hybrid",
     "shortName": "MPP Echo Hybrid",
     "brand": "Enhance",
@@ -869,7 +869,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://enhancepickleball.com/products/echo"
   },
   "echo-e": {
-    "modelVersion": 3,
+    "modelVersion": 4,
     "name": "Enhance MPP Echo Elongated",
     "shortName": "MPP Echo Elongated",
     "brand": "Enhance",
@@ -1110,6 +1110,7 @@ window.PADDLE_LAB_CATALOG = {
     "manufacturerUrl": "https://vaticpro.com/products/v-sol-pro-16mm?variant=62511727870111"
   },
   "enhance-mpp-echo-widebody": {
+    "modelVersion": 2,
     "brand": "Enhance",
     "shortName": "MPP Echo Widebody",
     "name": "Enhance MPP Echo Widebody",
